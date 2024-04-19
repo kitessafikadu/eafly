@@ -6,7 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Plane, CheckCircle2, Mail, Download, Calendar, MapPin, Clock } from "lucide-react"
 
-export default async function BookingConfirmationPage({ params }: { params: { bookingId: string } }) {
+export default async function BookingConfirmationPage({ params }: { params: Promise<{ bookingId: string }> }) {
+  const { bookingId } = await params
   const supabase = await createClient()
 
   const {
@@ -25,7 +26,7 @@ export default async function BookingConfirmationPage({ params }: { params: { bo
       flight:flights(*, airline:airlines(*))
     `,
     )
-    .eq("id", params.bookingId)
+    .eq("id", bookingId)
     .eq("user_id", user.id)
     .single()
 

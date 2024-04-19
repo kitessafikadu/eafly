@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button"
 import { Plane } from "lucide-react"
 import { BookingForm } from "@/components/booking-form"
 
-export default async function BookingPage({ params }: { params: { flightId: string } }) {
+export default async function BookingPage({ params }: { params: Promise<{ flightId: string }> }) {
+  const { flightId } = await params
   const supabase = await createClient()
 
   const {
@@ -24,7 +25,7 @@ export default async function BookingPage({ params }: { params: { flightId: stri
       airline:airlines(*)
     `,
     )
-    .eq("id", params.flightId)
+    .eq("id", flightId)
     .single()
 
   if (!flight) {

@@ -111,7 +111,11 @@ export default async function PredictionsPage() {
                         <CardTitle className="text-lg">{flight.origin}</CardTitle>
                         <p className="text-sm text-slate-600">to {flight.destination}</p>
                       </div>
-                      <Badge variant="secondary">{flight.airline?.code || "N/A"}</Badge>
+                      <Badge variant="secondary">
+                        {(Array.isArray(flight.airline)
+                          ? flight.airline[0]?.code
+                          : (flight.airline as { code?: string } | null)?.code) || "N/A"}
+                      </Badge>
                     </div>
                     <div className="flex items-center gap-2 text-xs text-slate-500">
                       <Calendar className="h-3 w-3" />

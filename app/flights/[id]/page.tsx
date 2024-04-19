@@ -8,7 +8,8 @@ import { Plane, Clock, TrendingDown, Users, Package } from "lucide-react"
 import { PriceChart } from "@/components/price-chart"
 import { PriceAlertForm } from "@/components/price-alert-form"
 
-export default async function FlightDetailPage({ params }: { params: { id: string } }) {
+export default async function FlightDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
   const supabase = await createClient()
 
   const { data: flight } = await supabase
@@ -19,7 +20,7 @@ export default async function FlightDetailPage({ params }: { params: { id: strin
       airline:airlines(*)
     `,
     )
-    .eq("id", params.id)
+    .eq("id", id)
     .single()
 
   if (!flight) {
