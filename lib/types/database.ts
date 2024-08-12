@@ -107,3 +107,13 @@ export interface Review {
   created_at: string
   reviewer?: Profile
 }
+
+export interface PriceAlert {
+  id: string
+  flight_id: string
+  user_id: string | null
+  email: string
+  target_price: number
+  is_active: boolean
+  created_at: string
+}
