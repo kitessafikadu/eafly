@@ -19,20 +19,39 @@ export function PriceAlertForm({ flightId, currentPrice }: PriceAlertFormProps) 
   const [email, setEmail] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
+    setError(null)
 
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000))
+    try {
+      const response = await fetch("/api/price-alerts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          flightId,
+          targetPrice: Number(targetPrice),
+          email,
+        }),
+      })
 
-    setSuccess(true)
-    setIsLoading(false)
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}))
+        throw new Error(data.error || "Failed to set price alert")
+      }
 
-    setTimeout(() => {
-      setSuccess(false)
-    }, 3000)
+      setSuccess(true)
+      setTargetPrice("")
+      setTimeout(() => {
+        setSuccess(false)
+      }, 3000)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to set price alert")
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
@@ -81,6 +100,8 @@ export function PriceAlertForm({ flightId, currentPrice }: PriceAlertFormProps) 
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
+
+            {error && <p className="text-sm text-red-600">{error}</p>}
 
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading ? "Setting alert..." : "Set Alert"}
