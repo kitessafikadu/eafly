@@ -3,4 +3,5 @@
 ## Features
 - List flying airlines
 - List time and prices
-- Lit willing travelers
+- List willing travelers
+- Predict ticket prices
