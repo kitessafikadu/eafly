@@ -1,4 +1,6 @@
 import { createClient } from "@/lib/supabase/server"
+import { getSampleFlightById, getSamplePredictionsForFlight } from "@/lib/data/sample-flights"
+import type { Flight, PricePrediction } from "@/lib/types/database"
 import { notFound } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
@@ -10,30 +12,45 @@ import { PriceAlertForm } from "@/components/price-alert-form"
 
 export default async function FlightDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const supabase = await createClient()
+  let flight: Flight | null = null
+  let predictions: PricePrediction[] = []
 
-  const { data: flight } = await supabase
-    .from("flights")
-    .select(
-      `
-      *,
-      airline:airlines(*)
-    `,
-    )
-    .eq("id", id)
-    .single()
+  try {
+    const supabase = await createClient()
 
-  if (!flight) {
-    notFound()
+    const { data } = await supabase
+      .from("flights")
+      .select(
+        `
+        *,
+        airline:airlines(*)
+      `,
+      )
+      .eq("id", id)
+      .single()
+
+    if (data) {
+      flight = data as Flight
+      const { data: predictionRows } = await supabase
+        .from("price_predictions")
+        .select("*")
+        .eq("flight_id", flight.id)
+        .order("prediction_date", { ascending: true })
+        .limit(10)
+      predictions = (predictionRows as PricePrediction[]) || []
+    }
+  } catch {
+    // Fall back to sample flight lookup below
   }
 
-  // Get price predictions for this flight
-  const { data: predictions } = await supabase
-    .from("price_predictions")
-    .select("*")
-    .eq("flight_id", flight.id)
-    .order("prediction_date", { ascending: true })
-    .limit(10)
+  if (!flight) {
+    const sampleFlight = getSampleFlightById(id)
+    if (!sampleFlight) {
+      notFound()
+    }
+    flight = sampleFlight
+    predictions = getSamplePredictionsForFlight(sampleFlight)
+  }
 
   const departureDate = new Date(flight.departure_time)
   const arrivalDate = new Date(flight.arrival_time)
