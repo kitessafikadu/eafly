@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server"
+import { getSampleFlights, getSamplePredictionsForFlight } from "@/lib/data/sample-flights"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -6,44 +7,62 @@ import { Plane, TrendingDown, TrendingUp, Calendar } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 
 export default async function PredictionsPage() {
-  const supabase = await createClient()
+  let flightsWithPredictions: any[] | null = null
 
-  // Get flights with recent predictions
-  const { data: flightsWithPredictions } = await supabase
-    .from("flights")
-    .select(
-      `
-      id,
-      flight_number,
-      origin,
-      destination,
-      departure_time,
-      current_price,
-      base_price,
-      airline:airlines(name, code)
-    `,
-    )
-    .gte("departure_time", new Date().toISOString())
-    .order("departure_time", { ascending: true })
-    .limit(12)
+  try {
+    const supabase = await createClient()
 
-  // For each flight, get the latest prediction
-  const flightsWithLatestPrediction = await Promise.all(
-    (flightsWithPredictions || []).map(async (flight) => {
-      const { data: latestPrediction } = await supabase
-        .from("price_predictions")
-        .select("*")
-        .eq("flight_id", flight.id)
-        .order("prediction_date", { ascending: false })
-        .limit(1)
-        .single()
+    // Get flights with recent predictions
+    const { data } = await supabase
+      .from("flights")
+      .select(
+        `
+        id,
+        flight_number,
+        origin,
+        destination,
+        departure_time,
+        current_price,
+        base_price,
+        airline:airlines(name, code)
+      `,
+      )
+      .gte("departure_time", new Date().toISOString())
+      .order("departure_time", { ascending: true })
+      .limit(12)
 
-      return {
-        ...flight,
-        latestPrediction,
-      }
-    }),
-  )
+    if (data && data.length > 0) {
+      flightsWithPredictions = await Promise.all(
+        data.map(async (flight) => {
+          const { data: latestPrediction } = await supabase
+            .from("price_predictions")
+            .select("*")
+            .eq("flight_id", flight.id)
+            .order("prediction_date", { ascending: false })
+            .limit(1)
+            .single()
+
+          return {
+            ...flight,
+            latestPrediction,
+          }
+        }),
+      )
+    }
+  } catch {
+    // Fall back to sample flights below
+  }
+
+  const flightsWithLatestPrediction =
+    flightsWithPredictions && flightsWithPredictions.length > 0
+      ? flightsWithPredictions
+      : getSampleFlights().map((flight) => {
+          const preds = getSamplePredictionsForFlight(flight)
+          return {
+            ...flight,
+            latestPrediction: preds[0] ?? null,
+          }
+        })
 
   return (
     <div className="flex min-h-screen flex-col">
