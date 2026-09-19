@@ -57,7 +57,7 @@ export function FlightList({ flights }: FlightListProps) {
                   <div className="flex flex-col items-center gap-2 px-4">
                     <div className="text-xs text-slate-500 flex items-center gap-1">
                       <Clock className="h-3 w-3" />
-                      {duration}h {((arrivalDate.getTime() - departureDate.getTime()) / (1000 * 60)) % 60}m
+                      {duration}h {Math.floor(((arrivalDate.getTime() - departureDate.getTime()) / (1000 * 60)) % 60)}m
                     </div>
                     <div className="relative w-24">
                       <div className="border-t-2 border-slate-300"></div>
