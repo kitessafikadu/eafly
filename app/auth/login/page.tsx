@@ -20,6 +20,10 @@ function LoginForm() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const nextPath = searchParams.get("next") || "/dashboard"
+  const oauthError = searchParams.get("error")
+
+  const displayError =
+    error || (oauthError === "oauth_callback_failed" ? "Google sign-in could not be completed. Please try again." : null)
 
   const handleGoogleLogin = async () => {
     const supabase = createClient()
@@ -66,10 +70,10 @@ function LoginForm() {
       <div className="w-full max-w-sm">
         <div className="flex flex-col gap-6">
           <div className="flex flex-col items-center gap-2 text-center">
-            <div className="flex items-center gap-2">
+            <Link href="/" className="flex items-center gap-2">
               <Plane className="h-8 w-8 text-sky-600" />
               <h1 className="text-3xl font-bold text-slate-900">eafly</h1>
-            </div>
+            </Link>
             <p className="text-sm text-slate-600">Optimize flights, save money, connect travelers</p>
           </div>
 
@@ -102,7 +106,7 @@ function LoginForm() {
                       onChange={(e) => setPassword(e.target.value)}
                     />
                   </div>
-                  {error && <p className="text-sm text-red-600 bg-red-50 p-3 rounded-md">{error}</p>}
+                  {displayError && <p className="text-sm text-red-600 bg-red-50 p-3 rounded-md">{displayError}</p>}
                   <Button type="submit" className="w-full" disabled={isLoading}>
                     {isLoading ? "Signing in..." : "Sign in"}
                   </Button>

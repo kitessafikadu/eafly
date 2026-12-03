@@ -5,8 +5,6 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Plane, Calendar, MapPin, Download } from "lucide-react"
-import { SiteHeader } from "@/components/site-header"
-import { SiteFooter } from "@/components/site-footer"
 
 export default async function BookingsPage() {
   const supabase = await createClient()
@@ -27,11 +25,7 @@ export default async function BookingsPage() {
     .order("created_at", { ascending: false })
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SiteHeader active="dashboard" />
-
-      {/* Content */}
-      <main className="flex-1 bg-slate-50 py-8">
+    <main className="py-8">
         <div className="container mx-auto px-4 max-w-6xl">
           <div className="mb-6">
             <Link href="/dashboard" className="text-sm text-sky-600 hover:text-sky-700 mb-4 inline-block">
@@ -156,9 +150,6 @@ export default async function BookingsPage() {
             </Card>
           )}
         </div>
-      </main>
-
-      <SiteFooter className="border-t bg-white py-8" />
-    </div>
+    </main>
   )
 }

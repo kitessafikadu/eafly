@@ -8,10 +8,10 @@ export default function VerifyEmailPage() {
       <div className="w-full max-w-md">
         <div className="flex flex-col gap-6">
           <div className="flex flex-col items-center gap-2 text-center">
-            <div className="flex items-center gap-2">
+            <Link href="/" className="flex items-center gap-2">
               <Plane className="h-8 w-8 text-sky-600" />
               <h1 className="text-3xl font-bold text-slate-900">eafly</h1>
-            </div>
+            </Link>
           </div>
 
           <Card>

@@ -21,6 +21,25 @@ export default function SignUpPage() {
   const [isLoading, setIsLoading] = useState(false)
   const router = useRouter()
 
+  const handleGoogleSignUp = async () => {
+    const supabase = createClient()
+    setIsLoading(true)
+    setError(null)
+
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+        },
+      })
+      if (error) throw error
+    } catch (error: unknown) {
+      setError(error instanceof Error ? error.message : "An error occurred")
+      setIsLoading(false)
+    }
+  }
+
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault()
     const supabase = createClient()
@@ -58,10 +77,10 @@ export default function SignUpPage() {
       <div className="w-full max-w-sm">
         <div className="flex flex-col gap-6">
           <div className="flex flex-col items-center gap-2 text-center">
-            <div className="flex items-center gap-2">
+            <Link href="/" className="flex items-center gap-2">
               <Plane className="h-8 w-8 text-sky-600" />
               <h1 className="text-3xl font-bold text-slate-900">eafly</h1>
-            </div>
+            </Link>
             <p className="text-sm text-slate-600">Join the community of smart travelers</p>
           </div>
 
@@ -118,6 +137,23 @@ export default function SignUpPage() {
                   {error && <p className="text-sm text-red-600 bg-red-50 p-3 rounded-md">{error}</p>}
                   <Button type="submit" className="w-full" disabled={isLoading}>
                     {isLoading ? "Creating account..." : "Sign up"}
+                  </Button>
+                  <div className="relative">
+                    <div className="absolute inset-0 flex items-center">
+                      <span className="w-full border-t" />
+                    </div>
+                    <div className="relative flex justify-center text-xs uppercase">
+                      <span className="bg-white px-2 text-slate-500">Or continue with</span>
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full bg-transparent"
+                    disabled={isLoading}
+                    onClick={handleGoogleSignUp}
+                  >
+                    Continue with Google
                   </Button>
                 </div>
                 <div className="mt-4 text-center text-sm">
