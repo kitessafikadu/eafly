@@ -42,8 +42,25 @@ export async function POST(request: Request) {
 
     const bookingReference = `EA${Date.now().toString(36).toUpperCase()}`
 
-    // Database-backed flight: persist booking and decrement seats
+    // Database-backed flight: prefer atomic RPC, fall back to direct insert if RPC not yet deployed
     if (source === "database") {
+      const { data: rpcBookingId, error: rpcError } = await supabase.rpc("create_booking_atomic", {
+        p_user_id: user.id,
+        p_flight_id: flight.id,
+        p_booking_reference: bookingReference,
+        p_passenger_name: passengerName,
+        p_passenger_email: passengerEmail,
+        p_passenger_phone: passengerPhone || null,
+      })
+
+      if (!rpcError && rpcBookingId) {
+        return NextResponse.json({ bookingId: rpcBookingId, bookingReference }, { status: 201 })
+      }
+
+      if (rpcError && rpcError.message?.includes("No seats remaining")) {
+        return NextResponse.json({ error: "No seats remaining on this flight" }, { status: 409 })
+      }
+
       const { data: booking, error: bookingError } = await supabase
         .from("bookings")
         .insert({

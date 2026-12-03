@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server"
 import { filterSampleFlights, getSampleFlightById, getSampleFlights } from "@/lib/data/sample-flights"
-import { searchDuffelFlights, type FlightSearchQuery } from "@/lib/flights/duffel"
+import { getDuffelOfferById, searchDuffelFlights, type FlightSearchQuery } from "@/lib/flights/duffel"
 import type { Flight } from "@/lib/types/database"
 
 export type FlightDataSource = "duffel" | "database" | "sample"
@@ -79,6 +79,13 @@ export async function searchFlights(query: FlightSearchQuery): Promise<FlightSea
 }
 
 export async function getFlightById(id: string): Promise<{ flight: Flight | null; source: FlightDataSource }> {
+  if (id.startsWith("duffel-")) {
+    const duffelFlight = await getDuffelOfferById(id)
+    if (duffelFlight) {
+      return { flight: duffelFlight, source: "duffel" }
+    }
+  }
+
   if (!id.startsWith("sample-") && !id.startsWith("duffel-")) {
     try {
       const supabase = await createClient()

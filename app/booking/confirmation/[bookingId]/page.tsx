@@ -4,9 +4,10 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Plane, CheckCircle2, Mail, Download, Calendar, MapPin, Clock } from "lucide-react"
+import { Plane, CheckCircle2, Mail, Calendar, MapPin, Clock } from "lucide-react"
 import { SiteHeader } from "@/components/site-header"
 import { SiteFooter } from "@/components/site-footer"
+import { TicketActions } from "@/components/ticket-actions"
 
 export default async function BookingConfirmationPage({ params }: { params: Promise<{ bookingId: string }> }) {
   const { bookingId } = await params
@@ -200,16 +201,7 @@ export default async function BookingConfirmationPage({ params }: { params: Prom
                     <p className="text-3xl font-bold font-mono text-slate-900">{booking.booking_reference}</p>
                   </div>
 
-                  <div className="space-y-2">
-                    <Button className="w-full bg-transparent" variant="outline">
-                      <Download className="h-4 w-4 mr-2" />
-                      Download Ticket
-                    </Button>
-                    <Button className="w-full bg-transparent" variant="outline">
-                      <Mail className="h-4 w-4 mr-2" />
-                      Email Ticket
-                    </Button>
-                  </div>
+                  <TicketActions bookingId={booking.id} />
                 </CardContent>
               </Card>
 

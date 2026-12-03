@@ -22,6 +22,7 @@ function getDurationMs(flight: Flight): number {
 export function FlightList({ flights }: FlightListProps) {
   const [sortBy, setSortBy] = useState<SortOption>("cheapest")
   const [selectedAirline, setSelectedAirline] = useState<string>("all")
+  const [stopsFilter, setStopsFilter] = useState<"all" | "nonstop">("all")
 
   const airlines = useMemo(() => {
     const names = new Set<string>()
@@ -32,17 +33,18 @@ export function FlightList({ flights }: FlightListProps) {
   }, [flights])
 
   const displayedFlights = useMemo(() => {
-    const filtered =
-      selectedAirline === "all"
-        ? flights
-        : flights.filter((f) => f.airline?.name === selectedAirline)
+    const filtered = flights.filter((f) => {
+      if (selectedAirline !== "all" && f.airline?.name !== selectedAirline) return false
+      if (stopsFilter === "nonstop" && f.aircraft_type?.toLowerCase().includes("stop")) return false
+      return true
+    })
 
     return [...filtered].sort((a, b) => {
       if (sortBy === "cheapest") return a.current_price - b.current_price
       if (sortBy === "fastest") return getDurationMs(a) - getDurationMs(b)
       return new Date(a.departure_time).getTime() - new Date(b.departure_time).getTime()
     })
-  }, [flights, selectedAirline, sortBy])
+  }, [flights, selectedAirline, stopsFilter, sortBy])
 
   if (!flights || flights.length === 0) {
     return (
@@ -81,6 +83,15 @@ export function FlightList({ flights }: FlightListProps) {
               </SelectContent>
             </Select>
           )}
+          <Select value={stopsFilter} onValueChange={(v) => setStopsFilter(v as "all" | "nonstop")}>
+            <SelectTrigger className="w-[140px] h-9">
+              <SelectValue placeholder="Stops" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Any stops</SelectItem>
+              <SelectItem value="nonstop">Nonstop only</SelectItem>
+            </SelectContent>
+          </Select>
           <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
             <SelectTrigger className="w-[165px] h-9">
               <SelectValue placeholder="Sort by" />
