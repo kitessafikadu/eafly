@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Plane, Package, MapPin, Calendar, Bell } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { SiteHeader } from "@/components/site-header"
 import { SiteFooter } from "@/components/site-footer"
 
 export default async function DashboardPage() {
@@ -50,40 +51,9 @@ export default async function DashboardPage() {
     .order("created_at", { ascending: false })
     .limit(5)
 
-  const handleSignOut = async () => {
-    "use server"
-    const supabase = await createClient()
-    await supabase.auth.signOut()
-    redirect("/")
-  }
-
   return (
     <div className="flex min-h-screen flex-col">
-      {/* Header */}
-      <header className="border-b bg-white sticky top-0 z-50">
-        <div className="container mx-auto flex h-16 items-center justify-between px-4">
-          <Link href="/" className="flex items-center gap-2">
-            <Plane className="h-6 w-6 text-sky-600" />
-            <span className="text-xl font-bold text-slate-900">eafly</span>
-          </Link>
-          <nav className="flex items-center gap-4">
-            <Link href="/flights" className="text-sm font-medium text-slate-600 hover:text-slate-900">
-              Flights
-            </Link>
-            <Link href="/predictions" className="text-sm font-medium text-slate-600 hover:text-slate-900">
-              Predictions
-            </Link>
-            <Link href="/marketplace" className="text-sm font-medium text-slate-600 hover:text-slate-900">
-              Marketplace
-            </Link>
-            <form action={handleSignOut}>
-              <Button variant="outline" size="sm" type="submit">
-                Sign out
-              </Button>
-            </form>
-          </nav>
-        </div>
-      </header>
+      <SiteHeader active="dashboard" />
 
       {/* Content */}
       <main className="flex-1 bg-slate-50 py-8">

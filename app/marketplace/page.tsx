@@ -45,7 +45,7 @@ export default async function MarketplacePage() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <SiteHeader active="marketplace" showAuthButtons isAuthenticated={Boolean(user)} />
+      <SiteHeader active="marketplace" />
 
       {/* Hero Section */}
       <section className="bg-gradient-to-br from-emerald-50 to-teal-50 py-12">
@@ -56,22 +56,20 @@ export default async function MarketplacePage() {
               Connect with travelers to deliver legal goods across routes. Send packages affordably or earn extra income
               by delivering items on your journey.
             </p>
-            {user && (
-              <div className="flex gap-4">
-                <Link href="/marketplace/create-request">
-                  <Button className="gap-2">
-                    <Plus className="h-4 w-4" />
-                    Request Delivery
-                  </Button>
-                </Link>
-                <Link href="/marketplace/create-offer">
-                  <Button variant="outline" className="gap-2 bg-transparent">
-                    <Package className="h-4 w-4" />
-                    Offer to Deliver
-                  </Button>
-                </Link>
-              </div>
-            )}
+            <div className="flex flex-wrap gap-4">
+              <Link href="/marketplace/create-request">
+                <Button className="gap-2">
+                  <Plus className="h-4 w-4" />
+                  Request Delivery
+                </Button>
+              </Link>
+              <Link href="/marketplace/create-offer">
+                <Button variant="outline" className="gap-2 bg-transparent">
+                  <Package className="h-4 w-4" />
+                  Offer to Deliver
+                </Button>
+              </Link>
+            </div>
           </div>
         </div>
       </section>
