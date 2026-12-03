@@ -5,10 +5,16 @@ import { Package, Plus } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { DeliveryRequestsList } from "@/components/delivery-requests-list"
 import { TravelerOffersList } from "@/components/traveler-offers-list"
+import { MarketplaceFilters } from "@/components/marketplace-filters"
 import { SiteHeader } from "@/components/site-header"
 import { SiteFooter } from "@/components/site-footer"
 
-export default async function MarketplacePage() {
+export default async function MarketplacePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ origin?: string; destination?: string; type?: string }>
+}) {
+  const resolvedParams = await searchParams
   const supabase = await createClient()
 
   // Get current user if logged in
@@ -17,7 +23,7 @@ export default async function MarketplacePage() {
   } = await supabase.auth.getUser()
 
   // Fetch delivery requests
-  const { data: deliveryRequests } = await supabase
+  let requestsQuery = supabase
     .from("delivery_requests")
     .select(
       `
@@ -27,10 +33,20 @@ export default async function MarketplacePage() {
     )
     .eq("status", "open")
     .order("created_at", { ascending: false })
-    .limit(20)
+    .limit(30)
+
+  if (resolvedParams.origin) {
+    requestsQuery = requestsQuery.ilike("origin", `%${resolvedParams.origin}%`)
+  }
+  if (resolvedParams.destination) {
+    requestsQuery = requestsQuery.ilike("destination", `%${resolvedParams.destination}%`)
+  }
+  if (resolvedParams.type === "paid" || resolvedParams.type === "voluntary") {
+    requestsQuery = requestsQuery.eq("delivery_type", resolvedParams.type)
+  }
 
   // Fetch traveler offers
-  const { data: travelerOffers } = await supabase
+  let offersQuery = supabase
     .from("traveler_offers")
     .select(
       `
@@ -41,7 +57,16 @@ export default async function MarketplacePage() {
     )
     .eq("status", "available")
     .order("travel_date", { ascending: true })
-    .limit(20)
+    .limit(30)
+
+  if (resolvedParams.origin) {
+    offersQuery = offersQuery.ilike("origin", `%${resolvedParams.origin}%`)
+  }
+  if (resolvedParams.destination) {
+    offersQuery = offersQuery.ilike("destination", `%${resolvedParams.destination}%`)
+  }
+
+  const [{ data: deliveryRequests }, { data: travelerOffers }] = await Promise.all([requestsQuery, offersQuery])
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -77,10 +102,19 @@ export default async function MarketplacePage() {
       {/* Marketplace Content */}
       <section className="flex-1 bg-white py-8">
         <div className="container mx-auto px-4">
+          <MarketplaceFilters
+            initialOrigin={resolvedParams.origin}
+            initialDestination={resolvedParams.destination}
+            initialType={resolvedParams.type}
+          />
           <Tabs defaultValue="requests" className="w-full">
             <TabsList className="grid w-full max-w-md grid-cols-2">
-              <TabsTrigger value="requests">Delivery Requests</TabsTrigger>
-              <TabsTrigger value="travelers">Traveler Offers</TabsTrigger>
+              <TabsTrigger value="requests">
+                Delivery Requests ({deliveryRequests?.length ?? 0})
+              </TabsTrigger>
+              <TabsTrigger value="travelers">
+                Traveler Offers ({travelerOffers?.length ?? 0})
+              </TabsTrigger>
             </TabsList>
             <TabsContent value="requests" className="mt-6">
               <DeliveryRequestsList requests={deliveryRequests || []} currentUserId={user?.id} />

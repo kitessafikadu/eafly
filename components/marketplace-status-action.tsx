@@ -11,6 +11,7 @@ interface MarketplaceStatusActionProps {
   nextStatus: string
   label: string
   variant?: "default" | "outline" | "destructive"
+  extraFields?: Record<string, string | null>
 }
 
 export function MarketplaceStatusAction({
@@ -19,6 +20,7 @@ export function MarketplaceStatusAction({
   nextStatus,
   label,
   variant = "default",
+  extraFields,
 }: MarketplaceStatusActionProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
@@ -31,7 +33,11 @@ export function MarketplaceStatusAction({
       const supabase = createClient()
       const { error: updateError } = await supabase
         .from(table)
-        .update({ status: nextStatus, updated_at: new Date().toISOString() })
+        .update({
+          status: nextStatus,
+          updated_at: new Date().toISOString(),
+          ...(extraFields ?? {}),
+        })
         .eq("id", recordId)
 
       if (updateError) throw updateError

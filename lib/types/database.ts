@@ -56,10 +56,13 @@ export interface DeliveryRequest {
   delivery_type: "paid" | "voluntary"
   preferred_date: string | null
   status: "open" | "accepted" | "in_transit" | "delivered" | "cancelled"
+  accepted_by?: string | null
+  accepted_at?: string | null
   special_instructions: string | null
   created_at: string
   updated_at: string
   requester?: Profile
+  traveler?: Profile
 }
 
 export interface TravelerOffer {
@@ -73,6 +76,8 @@ export interface TravelerOffer {
   willing_to_deliver: boolean
   accepted_delivery_id: string | null
   status: "available" | "committed" | "completed"
+  committed_by?: string | null
+  committed_at?: string | null
   notes: string | null
   created_at: string
   updated_at: string
@@ -116,4 +121,14 @@ export interface PriceAlert {
   target_price: number
   is_active: boolean
   created_at: string
+}
+
+export interface MarketplaceMessage {
+  id: string
+  request_id: string | null
+  offer_id: string | null
+  sender_id: string
+  body: string
+  created_at: string
+  sender?: Profile
 }

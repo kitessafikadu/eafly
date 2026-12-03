@@ -7,6 +7,9 @@ import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Plane, MapPin, Calendar, Star, Package } from "lucide-react"
 import { MarketplaceStatusAction } from "@/components/marketplace-status-action"
+import { MarketplaceMessages } from "@/components/marketplace-messages"
+import { SiteHeader } from "@/components/site-header"
+import { SiteFooter } from "@/components/site-footer"
 
 export default async function TravelerOfferDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -32,44 +35,27 @@ export default async function TravelerOfferDetailPage({ params }: { params: Prom
     notFound()
   }
 
+  // Find matching open delivery requests on the same route
+  const { data: matchingRequests } = await supabase
+    .from("delivery_requests")
+    .select("id, origin, destination, item_description, compensation_amount, delivery_type")
+    .eq("status", "open")
+    .ilike("origin", `%${offer.origin.split("(")[0].trim()}%`)
+    .ilike("destination", `%${offer.destination.split("(")[0].trim()}%`)
+    .limit(3)
+
   const isOwn = user?.id === offer.traveler_id
+  const isCommittedUser = Boolean(user && offer.committed_by === user.id)
+  const isParticipant = isOwn || isCommittedUser
   const travelDate = new Date(offer.travel_date)
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="border-b bg-white sticky top-0 z-50">
-        <div className="container mx-auto flex h-16 items-center justify-between px-4">
-          <Link href="/" className="flex items-center gap-2">
-            <Plane className="h-6 w-6 text-sky-600" />
-            <span className="text-xl font-bold text-slate-900">eafly</span>
-          </Link>
-          <nav className="flex items-center gap-4">
-            <Link href="/flights" className="text-sm font-medium text-slate-600 hover:text-slate-900">
-              Flights
-            </Link>
-            <Link href="/marketplace" className="text-sm font-medium text-emerald-600">
-              Marketplace
-            </Link>
-            {user ? (
-              <Link href="/dashboard">
-                <Button variant="outline" size="sm">
-                  Dashboard
-                </Button>
-              </Link>
-            ) : (
-              <Link href="/auth/login">
-                <Button variant="outline" size="sm">
-                  Sign in
-                </Button>
-              </Link>
-            )}
-          </nav>
-        </div>
-      </header>
+      <SiteHeader active="marketplace" />
 
       <main className="flex-1 bg-slate-50 py-8">
-        <div className="container mx-auto px-4 max-w-3xl">
-          <Link href="/marketplace" className="text-sm text-sky-600 hover:text-sky-700 mb-6 inline-block">
+        <div className="container mx-auto px-4 max-w-3xl space-y-6">
+          <Link href="/marketplace" className="text-sm text-sky-600 hover:text-sky-700 inline-block">
             ← Back to marketplace
           </Link>
 
@@ -143,7 +129,7 @@ export default async function TravelerOfferDetailPage({ params }: { params: Prom
 
               <div className="pt-4 border-t">
                 {!user ? (
-                  <Link href="/auth/login">
+                  <Link href={`/auth/login?next=/marketplace/offer/${offer.id}`}>
                     <Button className="w-full">Sign in to Request Delivery</Button>
                   </Link>
                 ) : isOwn ? (
@@ -164,6 +150,10 @@ export default async function TravelerOfferDetailPage({ params }: { params: Prom
                     recordId={offer.id}
                     nextStatus="committed"
                     label="Request Delivery Space"
+                    extraFields={{
+                      committed_by: user.id,
+                      committed_at: new Date().toISOString(),
+                    }}
                   />
                 ) : (
                   <p className="text-sm text-slate-600 text-center">
@@ -173,8 +163,50 @@ export default async function TravelerOfferDetailPage({ params }: { params: Prom
               </div>
             </CardContent>
           </Card>
+
+          {/* In-App Coordination Messages */}
+          {user && isParticipant && (
+            <MarketplaceMessages offerId={offer.id} currentUserId={user.id} />
+          )}
+
+          {/* Matching Open Delivery Requests */}
+          {matchingRequests && matchingRequests.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <Package className="h-5 w-5 text-emerald-600" />
+                  Open Delivery Requests on This Route
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {matchingRequests.map((req) => (
+                  <Link
+                    key={req.id}
+                    href={`/marketplace/request/${req.id}`}
+                    className="flex items-center justify-between rounded-lg border p-3 hover:bg-slate-50 transition-colors"
+                  >
+                    <div className="min-w-0 pr-3">
+                      <p className="text-sm font-medium text-slate-900 truncate">
+                        {req.origin} → {req.destination}
+                      </p>
+                      <p className="text-xs text-slate-500 truncate">{req.item_description}</p>
+                    </div>
+                    <Badge variant="secondary">
+                      {req.delivery_type === "voluntary"
+                        ? "Voluntary"
+                        : req.compensation_amount
+                          ? `$${req.compensation_amount}`
+                          : "Negotiable"}
+                    </Badge>
+                  </Link>
+                ))}
+              </CardContent>
+            </Card>
+          )}
         </div>
       </main>
+
+      <SiteFooter className="border-t bg-white py-8" />
     </div>
   )
 }

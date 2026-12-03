@@ -5,8 +5,12 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { Plane, MapPin, Package, Calendar, DollarSign, Scale } from "lucide-react"
+import { MapPin, Package, Calendar, DollarSign, Scale, Plane } from "lucide-react"
 import { MarketplaceStatusAction } from "@/components/marketplace-status-action"
+import { MarketplaceMessages } from "@/components/marketplace-messages"
+import { MarketplaceReviewForm } from "@/components/marketplace-review-form"
+import { SiteHeader } from "@/components/site-header"
+import { SiteFooter } from "@/components/site-footer"
 
 export default async function DeliveryRequestDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
@@ -31,44 +35,27 @@ export default async function DeliveryRequestDetailPage({ params }: { params: Pr
     notFound()
   }
 
+  // Find matching available traveler offers on the same route
+  const { data: matchingOffers } = await supabase
+    .from("traveler_offers")
+    .select("id, origin, destination, travel_date, available_capacity, traveler:profiles!traveler_offers_traveler_id_fkey(full_name)")
+    .eq("status", "available")
+    .ilike("origin", `%${request.origin.split("(")[0].trim()}%`)
+    .ilike("destination", `%${request.destination.split("(")[0].trim()}%`)
+    .limit(3)
+
   const isOwn = user?.id === request.requester_id
+  const isAssignedTraveler = Boolean(user && request.accepted_by === user.id)
+  const isParticipant = isOwn || isAssignedTraveler
   const preferredDate = request.preferred_date ? new Date(request.preferred_date) : null
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="border-b bg-white sticky top-0 z-50">
-        <div className="container mx-auto flex h-16 items-center justify-between px-4">
-          <Link href="/" className="flex items-center gap-2">
-            <Plane className="h-6 w-6 text-sky-600" />
-            <span className="text-xl font-bold text-slate-900">eafly</span>
-          </Link>
-          <nav className="flex items-center gap-4">
-            <Link href="/flights" className="text-sm font-medium text-slate-600 hover:text-slate-900">
-              Flights
-            </Link>
-            <Link href="/marketplace" className="text-sm font-medium text-emerald-600">
-              Marketplace
-            </Link>
-            {user ? (
-              <Link href="/dashboard">
-                <Button variant="outline" size="sm">
-                  Dashboard
-                </Button>
-              </Link>
-            ) : (
-              <Link href="/auth/login">
-                <Button variant="outline" size="sm">
-                  Sign in
-                </Button>
-              </Link>
-            )}
-          </nav>
-        </div>
-      </header>
+      <SiteHeader active="marketplace" />
 
       <main className="flex-1 bg-slate-50 py-8">
-        <div className="container mx-auto px-4 max-w-3xl">
-          <Link href="/marketplace" className="text-sm text-emerald-600 hover:text-emerald-700 mb-6 inline-block">
+        <div className="container mx-auto px-4 max-w-3xl space-y-6">
+          <Link href="/marketplace" className="text-sm text-emerald-600 hover:text-emerald-700 inline-block">
             ← Back to marketplace
           </Link>
 
@@ -88,7 +75,7 @@ export default async function DeliveryRequestDetailPage({ params }: { params: Pr
                     </p>
                   </div>
                 </div>
-                <Badge className="capitalize">{request.status}</Badge>
+                <Badge className="capitalize">{request.status.replace("_", " ")}</Badge>
               </div>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -150,9 +137,9 @@ export default async function DeliveryRequestDetailPage({ params }: { params: Pr
                 </div>
               )}
 
-              <div className="pt-4 border-t">
+              <div className="pt-4 border-t space-y-3">
                 {!user ? (
-                  <Link href="/auth/login">
+                  <Link href={`/auth/login?next=/marketplace/request/${request.id}`}>
                     <Button className="w-full">Sign in to Offer Delivery</Button>
                   </Link>
                 ) : isOwn ? (
@@ -164,9 +151,17 @@ export default async function DeliveryRequestDetailPage({ params }: { params: Pr
                       label="Cancel Delivery Request"
                       variant="destructive"
                     />
+                  ) : request.status === "in_transit" ? (
+                    <MarketplaceStatusAction
+                      table="delivery_requests"
+                      recordId={request.id}
+                      nextStatus="delivered"
+                      label="Confirm Package Delivered"
+                    />
                   ) : (
                     <p className="text-sm text-slate-600 text-center">
-                      This request is currently <span className="font-medium capitalize">{request.status}</span>.
+                      This request is currently{" "}
+                      <span className="font-medium capitalize">{request.status.replace("_", " ")}</span>.
                     </p>
                   )
                 ) : request.status === "open" ? (
@@ -175,17 +170,82 @@ export default async function DeliveryRequestDetailPage({ params }: { params: Pr
                     recordId={request.id}
                     nextStatus="accepted"
                     label="Accept & Offer to Deliver"
+                    extraFields={{
+                      accepted_by: user.id,
+                      accepted_at: new Date().toISOString(),
+                    }}
+                  />
+                ) : isAssignedTraveler && request.status === "accepted" ? (
+                  <MarketplaceStatusAction
+                    table="delivery_requests"
+                    recordId={request.id}
+                    nextStatus="in_transit"
+                    label="Mark Package In Transit"
+                  />
+                ) : isAssignedTraveler && request.status === "in_transit" ? (
+                  <MarketplaceStatusAction
+                    table="delivery_requests"
+                    recordId={request.id}
+                    nextStatus="delivered"
+                    label="Mark Package Delivered"
                   />
                 ) : (
                   <p className="text-sm text-slate-600 text-center">
-                    This request has already been <span className="font-medium capitalize">{request.status}</span>.
+                    This request is currently{" "}
+                    <span className="font-medium capitalize">{request.status.replace("_", " ")}</span>.
                   </p>
                 )}
               </div>
             </CardContent>
           </Card>
+
+          {/* Review Form when Delivered */}
+          {isOwn && request.status === "delivered" && request.accepted_by && (
+            <MarketplaceReviewForm deliveryRequestId={request.id} travelerId={request.accepted_by} />
+          )}
+
+          {/* In-App Coordination Messages */}
+          {user && isParticipant && (
+            <MarketplaceMessages requestId={request.id} currentUserId={user.id} />
+          )}
+
+          {/* Matching Traveler Offers */}
+          {matchingOffers && matchingOffers.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <Plane className="h-5 w-5 text-sky-600" />
+                  Matching Travelers on This Route
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {matchingOffers.map((offer: any) => (
+                  <Link
+                    key={offer.id}
+                    href={`/marketplace/offer/${offer.id}`}
+                    className="flex items-center justify-between rounded-lg border p-3 hover:bg-slate-50 transition-colors"
+                  >
+                    <div>
+                      <p className="text-sm font-medium text-slate-900">
+                        {offer.traveler?.full_name || "Traveler"} · {offer.origin} → {offer.destination}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        Traveling {new Date(offer.travel_date).toLocaleDateString()}
+                        {offer.available_capacity ? ` · ${offer.available_capacity} kg capacity` : ""}
+                      </p>
+                    </div>
+                    <Button variant="outline" size="sm">
+                      View Offer
+                    </Button>
+                  </Link>
+                ))}
+              </CardContent>
+            </Card>
+          )}
         </div>
       </main>
+
+      <SiteFooter className="border-t bg-white py-8" />
     </div>
   )
 }
