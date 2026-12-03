@@ -11,5 +11,6 @@ INSERT INTO public.airlines (name, code, logo_url) VALUES
   ('Emirates', 'EK', '/airlines/emirates.png'),
   ('British Airways', 'BA', '/airlines/ba.png'),
   ('Lufthansa', 'LH', '/airlines/lufthansa.png'),
-  ('Air France', 'AF', '/airlines/airfrance.png')
+  ('Air France', 'AF', '/airlines/airfrance.png'),
+  ('Ethiopian Airlines', 'ET', '/airlines/ethiopian.png')
 ON CONFLICT (code) DO NOTHING;
