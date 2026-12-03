@@ -79,3 +79,5 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 - `styles/`: Global CSS and styling configurations.
 
 ## 📄 License
+
+This project is licensed under the [MIT License](./LICENSE).
