@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server"
-import { getSampleFlightById, getSamplePredictionsForFlight } from "@/lib/data/sample-flights"
-import type { Flight, PricePrediction } from "@/lib/types/database"
+import { getFlightById } from "@/lib/flights/search"
+import { generatePredictionsForFlight } from "@/lib/ai/price-predictor"
+import type { PricePrediction } from "@/lib/types/database"
 import { notFound } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
@@ -14,25 +15,16 @@ import { SiteFooter } from "@/components/site-footer"
 
 export default async function FlightDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  let flight: Flight | null = null
+  const { flight, source } = await getFlightById(id)
+
+  if (!flight) {
+    notFound()
+  }
+
   let predictions: PricePrediction[] = []
-
-  try {
-    const supabase = await createClient()
-
-    const { data } = await supabase
-      .from("flights")
-      .select(
-        `
-        *,
-        airline:airlines(*)
-      `,
-      )
-      .eq("id", id)
-      .single()
-
-    if (data) {
-      flight = data as Flight
+  if (source === "database") {
+    try {
+      const supabase = await createClient()
       const { data: predictionRows } = await supabase
         .from("price_predictions")
         .select("*")
@@ -40,18 +32,23 @@ export default async function FlightDetailPage({ params }: { params: Promise<{ i
         .order("prediction_date", { ascending: true })
         .limit(10)
       predictions = (predictionRows as PricePrediction[]) || []
+    } catch {
+      predictions = []
     }
-  } catch {
-    // Fall back to sample flight lookup below
   }
 
-  if (!flight) {
-    const sampleFlight = getSampleFlightById(id)
-    if (!sampleFlight) {
-      notFound()
-    }
-    flight = sampleFlight
-    predictions = getSamplePredictionsForFlight(sampleFlight)
+  if (predictions.length === 0) {
+    const generated = await generatePredictionsForFlight(
+      flight.id,
+      flight.current_price,
+      flight.departure_time,
+      flight.available_seats,
+    )
+    predictions = generated.map((p, idx) => ({
+      id: `${flight.id}-pred-${idx + 1}`,
+      created_at: new Date().toISOString(),
+      ...p,
+    }))
   }
 
   const departureDate = new Date(flight.departure_time)

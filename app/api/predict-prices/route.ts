@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     // Get flight details
     const { data: flight, error: flightError } = await supabase
       .from("flights")
-      .select("id, current_price, departure_time")
+      .select("id, current_price, departure_time, available_seats")
       .eq("id", flightId)
       .single()
 
@@ -24,7 +24,12 @@ export async function POST(request: Request) {
     }
 
     // Generate predictions using AI
-    const predictions = await generatePredictionsForFlight(flight.id, flight.current_price, flight.departure_time)
+    const predictions = await generatePredictionsForFlight(
+      flight.id,
+      flight.current_price,
+      flight.departure_time,
+      flight.available_seats,
+    )
 
     // Store predictions in database
     const { error: insertError } = await supabase.from("price_predictions").insert(predictions)

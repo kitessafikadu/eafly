@@ -79,6 +79,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Target price must be a positive number" }, { status: 400 })
     }
 
+    if (String(flightId).startsWith("sample-") || String(flightId).startsWith("duffel-")) {
+      return NextResponse.json(
+        {
+          success: true,
+          demo: true,
+          alert: {
+            id: `demo-alert-${Date.now()}`,
+            flight_id: flightId,
+            email,
+            target_price: parsedTarget,
+            is_active: true,
+          },
+        },
+        { status: 201 },
+      )
+    }
+
     const supabase = await createClient()
     const {
       data: { user },

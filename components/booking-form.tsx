@@ -8,35 +8,32 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import type { Flight } from "@/lib/types/database"
-import { Plane, Clock, CreditCard, Lock } from "lucide-react"
+import { Plane, Clock, ShieldCheck, CheckCircle2 } from "lucide-react"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { createClient } from "@/lib/supabase/client"
 
 interface BookingFormProps {
   flight: Flight
-  userId: string
+  defaultEmail?: string
 }
 
-export function BookingForm({ flight, userId }: BookingFormProps) {
+export function BookingForm({ flight, defaultEmail = "" }: BookingFormProps) {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [demoRef, setDemoRef] = useState<string | null>(null)
   const router = useRouter()
 
   const [formData, setFormData] = useState({
     passengerName: "",
-    passengerEmail: "",
+    passengerEmail: defaultEmail,
     passengerPhone: "",
-    cardNumber: "",
-    cardExpiry: "",
-    cardCvv: "",
-    billingZip: "",
   })
 
   const departureDate = new Date(flight.departure_time)
   const arrivalDate = new Date(flight.arrival_time)
-  const duration = Math.floor((arrivalDate.getTime() - departureDate.getTime()) / (1000 * 60 * 60))
-  const minutes = Math.floor(((arrivalDate.getTime() - departureDate.getTime()) / (1000 * 60)) % 60)
+  const durationMs = Math.max(0, arrivalDate.getTime() - departureDate.getTime())
+  const duration = Math.floor(durationMs / (1000 * 60 * 60))
+  const minutes = Math.floor((durationMs / (1000 * 60)) % 60)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -44,47 +41,59 @@ export function BookingForm({ flight, userId }: BookingFormProps) {
     setError(null)
 
     try {
-      const supabase = createClient()
+      const response = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          flightId: flight.id,
+          passengerName: formData.passengerName,
+          passengerEmail: formData.passengerEmail,
+          passengerPhone: formData.passengerPhone || null,
+        }),
+      })
 
-      // Generate booking reference
-      const bookingReference = `EA${Date.now().toString(36).toUpperCase()}`
-
-      // Create booking
-      const { data: booking, error: bookingError } = await supabase
-        .from("bookings")
-        .insert({
-          user_id: userId,
-          flight_id: flight.id,
-          booking_reference: bookingReference,
-          passenger_name: formData.passengerName,
-          passenger_email: formData.passengerEmail,
-          passenger_phone: formData.passengerPhone || null,
-          price_paid: flight.current_price,
-          status: "confirmed",
-          payment_status: "paid",
-        })
-        .select()
-        .single()
-
-      if (bookingError) throw bookingError
-
-      // Update available seats
-      const { error: updateError } = await supabase
-        .from("flights")
-        .update({ available_seats: flight.available_seats - 1 })
-        .eq("id", flight.id)
-
-      if (updateError) {
-        console.error("Failed to update seats:", updateError)
+      const data = await response.json()
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to complete booking")
       }
 
-      // Redirect to confirmation
-      router.push(`/booking/confirmation/${booking.id}`)
+      if (data.demo) {
+        setDemoRef(data.bookingReference)
+        return
+      }
+
+      router.push(`/booking/confirmation/${data.bookingId}`)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "An error occurred")
     } finally {
       setIsLoading(false)
     }
+  }
+
+  if (demoRef) {
+    return (
+      <Card>
+        <CardContent className="p-8 text-center space-y-4">
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-emerald-100">
+            <CheckCircle2 className="h-7 w-7 text-emerald-600" />
+          </div>
+          <h2 className="text-2xl font-bold text-slate-900">Sample Booking Confirmed!</h2>
+          <p className="text-slate-600">
+            Reference: <span className="font-mono font-semibold text-slate-900">{demoRef}</span>
+          </p>
+          <p className="text-sm text-slate-500 max-w-md mx-auto">
+            This flight is from the sample catalog. Seed flights in Supabase or connect a live provider to persist
+            bookings to your dashboard history.
+          </p>
+          <div className="pt-2 flex justify-center gap-3">
+            <Button variant="outline" onClick={() => router.push("/flights")}>
+              Browse More Flights
+            </Button>
+            <Button onClick={() => router.push("/dashboard")}>Go to Dashboard</Button>
+          </div>
+        </CardContent>
+      </Card>
+    )
   }
 
   return (
@@ -137,72 +146,21 @@ export function BookingForm({ flight, userId }: BookingFormProps) {
 
               <Separator />
 
-              <div className="space-y-4">
-                <div className="flex items-center gap-2 mb-4">
-                  <CreditCard className="h-5 w-5 text-slate-600" />
-                  <h3 className="text-lg font-semibold text-slate-900">Payment Information</h3>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="cardNumber">Card Number</Label>
-                  <Input
-                    id="cardNumber"
-                    required
-                    placeholder="1234 5678 9012 3456"
-                    maxLength={19}
-                    value={formData.cardNumber}
-                    onChange={(e) => setFormData({ ...formData, cardNumber: e.target.value })}
-                  />
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-3">
-                  <div className="space-y-2">
-                    <Label htmlFor="cardExpiry">Expiry</Label>
-                    <Input
-                      id="cardExpiry"
-                      required
-                      placeholder="MM/YY"
-                      maxLength={5}
-                      value={formData.cardExpiry}
-                      onChange={(e) => setFormData({ ...formData, cardExpiry: e.target.value })}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="cardCvv">CVV</Label>
-                    <Input
-                      id="cardCvv"
-                      required
-                      placeholder="123"
-                      maxLength={4}
-                      type="password"
-                      value={formData.cardCvv}
-                      onChange={(e) => setFormData({ ...formData, cardCvv: e.target.value })}
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="billingZip">Billing ZIP</Label>
-                    <Input
-                      id="billingZip"
-                      required
-                      placeholder="12345"
-                      value={formData.billingZip}
-                      onChange={(e) => setFormData({ ...formData, billingZip: e.target.value })}
-                    />
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 text-sm text-slate-600 bg-slate-50 p-3 rounded-md">
-                  <Lock className="h-4 w-4" />
-                  <span>Your payment information is secure and encrypted</span>
+              <div className="flex items-start gap-3 text-sm text-slate-600 bg-slate-50 p-4 rounded-lg border border-slate-200">
+                <ShieldCheck className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-medium text-slate-900">Server-Verified Checkout</p>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    Bookings are validated server-side without storing raw card details. Connect Stripe or Duffel
+                    Payments for live card processing.
+                  </p>
                 </div>
               </div>
 
               {error && <p className="text-sm text-red-600 bg-red-50 p-3 rounded-md">{error}</p>}
 
               <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
-                {isLoading ? "Processing..." : `Pay $${flight.current_price.toFixed(2)}`}
+                {isLoading ? "Confirming..." : `Confirm Booking · $${flight.current_price.toFixed(2)}`}
               </Button>
             </form>
           </CardContent>
@@ -216,7 +174,6 @@ export function BookingForm({ flight, userId }: BookingFormProps) {
             <CardTitle>Flight Summary</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {/* Airline */}
             <div>
               <p className="text-sm text-slate-600 mb-1">Airline</p>
               <p className="font-medium text-slate-900">{flight.airline?.name || "Unknown"}</p>
@@ -225,7 +182,6 @@ export function BookingForm({ flight, userId }: BookingFormProps) {
 
             <Separator />
 
-            {/* Route */}
             <div>
               <div className="flex items-center gap-2 mb-3">
                 <Plane className="h-4 w-4 text-slate-400" />
@@ -261,7 +217,6 @@ export function BookingForm({ flight, userId }: BookingFormProps) {
 
             <Separator />
 
-            {/* Price Breakdown */}
             <div>
               <p className="text-sm font-medium text-slate-600 mb-3">Price Breakdown</p>
               <div className="space-y-2">

@@ -3,8 +3,9 @@ import { redirect } from "next/navigation"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Plane, Package, MapPin, Calendar } from "lucide-react"
+import { Plane, Package, MapPin, Calendar, Bell } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { SiteFooter } from "@/components/site-footer"
 
 export default async function DashboardPage() {
   const supabase = await createClient()
@@ -41,6 +42,14 @@ export default async function DashboardPage() {
     .order("created_at", { ascending: false })
     .limit(5)
 
+  // Fetch user's price alerts
+  const { data: myAlerts } = await supabase
+    .from("price_alerts")
+    .select("*, flight:flights(*, airline:airlines(*))")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(5)
+
   const handleSignOut = async () => {
     "use server"
     const supabase = await createClient()
@@ -60,6 +69,9 @@ export default async function DashboardPage() {
           <nav className="flex items-center gap-4">
             <Link href="/flights" className="text-sm font-medium text-slate-600 hover:text-slate-900">
               Flights
+            </Link>
+            <Link href="/predictions" className="text-sm font-medium text-slate-600 hover:text-slate-900">
+              Predictions
             </Link>
             <Link href="/marketplace" className="text-sm font-medium text-slate-600 hover:text-slate-900">
               Marketplace
@@ -209,16 +221,52 @@ export default async function DashboardPage() {
                 )}
               </CardContent>
             </Card>
+
+            {/* My Price Alerts */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Bell className="h-5 w-5 text-amber-600" />
+                  My Price Alerts
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {myAlerts && myAlerts.length > 0 ? (
+                  <div className="space-y-3">
+                    {myAlerts.map((alert) => (
+                      <div key={alert.id} className="p-3 border rounded-lg">
+                        <div className="flex items-start justify-between mb-1">
+                          <p className="text-sm font-medium text-slate-900">
+                            {alert.flight?.origin || "Flight"} → {alert.flight?.destination || ""}
+                          </p>
+                          <Badge variant={alert.is_active ? "default" : "secondary"}>
+                            Target: ${Number(alert.target_price).toFixed(0)}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-slate-500">Alerting {alert.email}</p>
+                      </div>
+                    ))}
+                    <Link href="/flights">
+                      <Button variant="outline" size="sm" className="w-full mt-2 bg-transparent">
+                        Browse Flights
+                      </Button>
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="text-center py-8">
+                    <p className="text-sm text-slate-600 mb-3">No active price alerts</p>
+                    <Link href="/flights">
+                      <Button size="sm">Set Price Alert</Button>
+                    </Link>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
           </div>
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t bg-white py-8">
-        <div className="container mx-auto px-4 text-center text-sm text-slate-600">
-          <p>&copy; 2025 eafly. Making flights affordable for everyone.</p>
-        </div>
-      </footer>
+      <SiteFooter className="border-t bg-white py-8" />
     </div>
   )
 }

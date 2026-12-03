@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server"
-import { getSampleFlights, getSamplePredictionsForFlight } from "@/lib/data/sample-flights"
+import { getSampleFlights } from "@/lib/data/sample-flights"
+import { generatePredictionsForFlight } from "@/lib/ai/price-predictor"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -58,13 +59,20 @@ export default async function PredictionsPage() {
   const flightsWithLatestPrediction =
     flightsWithPredictions && flightsWithPredictions.length > 0
       ? flightsWithPredictions
-      : getSampleFlights().map((flight) => {
-          const preds = getSamplePredictionsForFlight(flight)
-          return {
-            ...flight,
-            latestPrediction: preds[0] ?? null,
-          }
-        })
+      : await Promise.all(
+          getSampleFlights().map(async (flight) => {
+            const preds = await generatePredictionsForFlight(
+              flight.id,
+              flight.current_price,
+              flight.departure_time,
+              flight.available_seats,
+            )
+            return {
+              ...flight,
+              latestPrediction: preds[0] ?? null,
+            }
+          }),
+        )
 
   return (
     <div className="flex min-h-screen flex-col">
