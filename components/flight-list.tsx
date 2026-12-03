@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { PaginationControls } from "@/components/pagination-controls"
 import type { Flight } from "@/lib/types/database"
 import { Plane, Clock, TrendingDown, TrendingUp, SlidersHorizontal } from "lucide-react"
 import Link from "next/link"
@@ -19,10 +20,13 @@ function getDurationMs(flight: Flight): number {
   return Math.max(0, new Date(flight.arrival_time).getTime() - new Date(flight.departure_time).getTime())
 }
 
+const PAGE_SIZE = 6
+
 export function FlightList({ flights }: FlightListProps) {
   const [sortBy, setSortBy] = useState<SortOption>("cheapest")
   const [selectedAirline, setSelectedAirline] = useState<string>("all")
   const [stopsFilter, setStopsFilter] = useState<"all" | "nonstop">("all")
+  const [page, setPage] = useState(1)
 
   const airlines = useMemo(() => {
     const names = new Set<string>()
@@ -63,14 +67,20 @@ export function FlightList({ flights }: FlightListProps) {
           {displayedFlights.length} {displayedFlights.length === 1 ? "flight" : "flights"} available
         </h2>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 text-sm text-slate-600">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
+          <div className="hidden sm:flex items-center gap-2 text-sm text-slate-600">
             <SlidersHorizontal className="h-4 w-4" />
             <span>Filter:</span>
           </div>
           {airlines.length > 1 && (
-            <Select value={selectedAirline} onValueChange={setSelectedAirline}>
-              <SelectTrigger className="w-[180px] h-9">
+            <Select
+              value={selectedAirline}
+              onValueChange={(v) => {
+                setSelectedAirline(v)
+                setPage(1)
+              }}
+            >
+              <SelectTrigger className="w-full sm:w-[170px] h-9">
                 <SelectValue placeholder="All airlines" />
               </SelectTrigger>
               <SelectContent>
@@ -83,8 +93,14 @@ export function FlightList({ flights }: FlightListProps) {
               </SelectContent>
             </Select>
           )}
-          <Select value={stopsFilter} onValueChange={(v) => setStopsFilter(v as "all" | "nonstop")}>
-            <SelectTrigger className="w-[140px] h-9">
+          <Select
+            value={stopsFilter}
+            onValueChange={(v) => {
+              setStopsFilter(v as "all" | "nonstop")
+              setPage(1)
+            }}
+          >
+            <SelectTrigger className="flex-1 sm:flex-none sm:w-[140px] h-9">
               <SelectValue placeholder="Stops" />
             </SelectTrigger>
             <SelectContent>
@@ -92,8 +108,14 @@ export function FlightList({ flights }: FlightListProps) {
               <SelectItem value="nonstop">Nonstop only</SelectItem>
             </SelectContent>
           </Select>
-          <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
-            <SelectTrigger className="w-[165px] h-9">
+          <Select
+            value={sortBy}
+            onValueChange={(v) => {
+              setSortBy(v as SortOption)
+              setPage(1)
+            }}
+          >
+            <SelectTrigger className="flex-1 sm:flex-none sm:w-[165px] h-9">
               <SelectValue placeholder="Sort by" />
             </SelectTrigger>
             <SelectContent>
@@ -106,7 +128,9 @@ export function FlightList({ flights }: FlightListProps) {
       </div>
 
       <div className="grid gap-4">
-        {displayedFlights.map((flight) => {
+        {displayedFlights
+          .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+          .map((flight) => {
           const departureDate = new Date(flight.departure_time)
           const arrivalDate = new Date(flight.arrival_time)
           const durationMs = getDurationMs(flight)
@@ -118,11 +142,11 @@ export function FlightList({ flights }: FlightListProps) {
 
           return (
             <Card key={flight.id} className="hover:shadow-md transition-shadow border-slate-200">
-              <CardContent className="p-6">
+              <CardContent className="p-4 sm:p-6">
                 <div className="grid gap-4 md:grid-cols-[1fr_auto_1fr_auto] items-center">
                   {/* Departure */}
                   <div>
-                    <div className="text-2xl font-bold text-slate-900">
+                    <div className="text-xl sm:text-2xl font-bold text-slate-900">
                       {departureDate.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
                     </div>
                     <div className="text-sm font-medium text-slate-700">{flight.origin}</div>
@@ -132,16 +156,16 @@ export function FlightList({ flights }: FlightListProps) {
                   </div>
 
                   {/* Flight Info */}
-                  <div className="flex flex-col items-center gap-2 px-4">
+                  <div className="flex flex-col items-start md:items-center gap-1.5 md:gap-2 md:px-4">
                     <div className="text-xs text-slate-500 flex items-center gap-1">
                       <Clock className="h-3 w-3" />
                       {durationHours}h {durationMinutes}m
                     </div>
-                    <div className="relative w-28">
+                    <div className="relative w-full max-w-[140px] md:w-28">
                       <div className="border-t-2 border-slate-300" />
                       <Plane className="absolute -top-2 left-1/2 -translate-x-1/2 h-4 w-4 text-sky-600" />
                     </div>
-                    <div className="text-xs font-medium text-slate-600 text-center">
+                    <div className="text-xs font-medium text-slate-600 md:text-center">
                       {flight.airline?.name || "Unknown"} · {flight.flight_number}
                     </div>
                     {flight.aircraft_type && (
@@ -151,7 +175,7 @@ export function FlightList({ flights }: FlightListProps) {
 
                   {/* Arrival */}
                   <div>
-                    <div className="text-2xl font-bold text-slate-900">
+                    <div className="text-xl sm:text-2xl font-bold text-slate-900">
                       {arrivalDate.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
                     </div>
                     <div className="text-sm font-medium text-slate-700">{flight.destination}</div>
@@ -161,23 +185,23 @@ export function FlightList({ flights }: FlightListProps) {
                   </div>
 
                   {/* Price and Action */}
-                  <div className="flex flex-col items-end gap-3 md:pl-6 md:border-l">
-                    <div className="text-right">
-                      <div className="text-3xl font-bold text-slate-900">${flight.current_price.toFixed(0)}</div>
+                  <div className="flex flex-row items-center justify-between gap-3 pt-4 border-t md:pt-0 md:border-t-0 md:flex-col md:items-end md:pl-6 md:border-l">
+                    <div className="text-left md:text-right">
+                      <div className="text-2xl sm:text-3xl font-bold text-slate-900">${flight.current_price.toFixed(0)}</div>
                       {priceDifference > 0 && (
-                        <div className="flex items-center justify-end gap-1 text-xs text-emerald-600 mt-1">
+                        <div className="flex items-center md:justify-end gap-1 text-xs text-emerald-600 mt-1">
                           <TrendingDown className="h-3 w-3" />
                           Save {percentageSave}% (${priceDifference.toFixed(0)})
                         </div>
                       )}
                       {priceDifference < 0 && (
-                        <div className="flex items-center justify-end gap-1 text-xs text-orange-600 mt-1">
+                        <div className="flex items-center md:justify-end gap-1 text-xs text-orange-600 mt-1">
                           <TrendingUp className="h-3 w-3" />
                           Price up ${Math.abs(priceDifference).toFixed(0)}
                         </div>
                       )}
                     </div>
-                    <div className="flex flex-col gap-2 w-full min-w-[140px]">
+                    <div className="flex flex-col gap-2 min-w-[130px] sm:min-w-[140px]">
                       <Link href={`/flights/${flight.id}`}>
                         <Button className="w-full">View Details</Button>
                       </Link>
@@ -195,6 +219,13 @@ export function FlightList({ flights }: FlightListProps) {
           )
         })}
       </div>
+
+      <PaginationControls
+        currentPage={page}
+        totalItems={displayedFlights.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+      />
     </div>
   )
 }

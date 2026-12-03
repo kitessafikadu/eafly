@@ -1,9 +1,11 @@
 "use client"
 
+import { useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { PaginationControls } from "@/components/pagination-controls"
 import type { DeliveryRequest } from "@/lib/types/database"
 import { Package, MapPin, Calendar, DollarSign, Scale } from "lucide-react"
 import Link from "next/link"
@@ -13,7 +15,11 @@ interface DeliveryRequestsListProps {
   currentUserId?: string
 }
 
+const PAGE_SIZE = 6
+
 export function DeliveryRequestsList({ requests, currentUserId }: DeliveryRequestsListProps) {
+  const [page, setPage] = useState(1)
+
   if (!requests || requests.length === 0) {
     return (
       <div className="text-center py-12">
@@ -30,8 +36,9 @@ export function DeliveryRequestsList({ requests, currentUserId }: DeliveryReques
   }
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      {requests.map((request) => {
+    <div>
+      <div className="grid gap-4 md:grid-cols-2">
+        {requests.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((request) => {
         const isOwn = currentUserId === request.requester_id
         const preferredDate = request.preferred_date ? new Date(request.preferred_date) : null
 
@@ -112,6 +119,14 @@ export function DeliveryRequestsList({ requests, currentUserId }: DeliveryReques
           </Card>
         )
       })}
+      </div>
+      <PaginationControls
+        currentPage={page}
+        totalItems={requests.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+        accent="emerald"
+      />
     </div>
   )
 }

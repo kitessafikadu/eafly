@@ -5,6 +5,7 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { PaginationControls } from "@/components/pagination-controls"
 import { Bell, Trash2, Plane } from "lucide-react"
 
 interface AlertItem {
@@ -24,9 +25,12 @@ interface AlertItem {
   } | null
 }
 
+const PAGE_SIZE = 6
+
 export function AlertsManager({ initialAlerts }: { initialAlerts: AlertItem[] }) {
   const [alerts, setAlerts] = useState(initialAlerts)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [page, setPage] = useState(1)
 
   const handleDelete = async (id: string) => {
     setDeletingId(id)
@@ -58,8 +62,9 @@ export function AlertsManager({ initialAlerts }: { initialAlerts: AlertItem[] })
   }
 
   return (
-    <div className="grid gap-4">
-      {alerts.map((alert) => {
+    <div>
+      <div className="grid gap-4">
+        {alerts.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((alert) => {
         const currentPrice = alert.flight?.current_price
         const reached = typeof currentPrice === "number" && currentPrice <= alert.target_price
 
@@ -110,6 +115,13 @@ export function AlertsManager({ initialAlerts }: { initialAlerts: AlertItem[] })
           </Card>
         )
       })}
+      </div>
+      <PaginationControls
+        currentPage={page}
+        totalItems={alerts.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+      />
     </div>
   )
 }

@@ -1,9 +1,11 @@
 "use client"
 
+import { useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { PaginationControls } from "@/components/pagination-controls"
 import type { TravelerOffer } from "@/lib/types/database"
 import { Plane, MapPin, Calendar, Star, Package } from "lucide-react"
 import Link from "next/link"
@@ -13,7 +15,11 @@ interface TravelerOffersListProps {
   currentUserId?: string
 }
 
+const PAGE_SIZE = 6
+
 export function TravelerOffersList({ offers, currentUserId }: TravelerOffersListProps) {
+  const [page, setPage] = useState(1)
+
   if (!offers || offers.length === 0) {
     return (
       <div className="text-center py-12">
@@ -30,8 +36,9 @@ export function TravelerOffersList({ offers, currentUserId }: TravelerOffersList
   }
 
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      {offers.map((offer) => {
+    <div>
+      <div className="grid gap-4 md:grid-cols-2">
+        {offers.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((offer) => {
         const isOwn = currentUserId === offer.traveler_id
         const travelDate = new Date(offer.travel_date)
 
@@ -117,6 +124,14 @@ export function TravelerOffersList({ offers, currentUserId }: TravelerOffersList
           </Card>
         )
       })}
+      </div>
+      <PaginationControls
+        currentPage={page}
+        totalItems={offers.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+        accent="emerald"
+      />
     </div>
   )
 }
