@@ -2,35 +2,49 @@ import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { SiteHeader } from "@/components/site-header"
 import { SiteFooter } from "@/components/site-footer"
-import { Search, Package, Users, Brain } from "lucide-react"
+import { FlightSearch } from "@/components/flight-search"
+import { Package, Users, Brain, ArrowRight } from "lucide-react"
+
+const POPULAR_ROUTES = [
+  { origin: "New York (JFK)", destination: "Los Angeles (LAX)", label: "JFK → LAX" },
+  { origin: "Addis Ababa (ADD)", destination: "Washington (IAD)", label: "ADD → IAD" },
+  { origin: "New York (JFK)", destination: "London (LHR)", label: "JFK → LHR" },
+  { origin: "Chicago (ORD)", destination: "San Francisco (SFO)", label: "ORD → SFO" },
+]
 
 export default function HomePage() {
   return (
     <div className="flex min-h-screen flex-col">
-      <SiteHeader showAuthButtons isAuthenticated={false} />
+      <SiteHeader />
 
       {/* Hero Section */}
-      <section className="bg-gradient-to-br from-sky-50 to-slate-100 py-20">
+      <section className="bg-gradient-to-br from-sky-50 via-slate-50 to-slate-100 py-16 md:py-20">
         <div className="container mx-auto px-4">
-          <div className="mx-auto max-w-3xl text-center">
-            <h1 className="text-5xl font-bold text-slate-900 mb-6 text-balance">Fly Smarter, Pay Less, Connect More</h1>
-            <p className="text-xl text-slate-600 mb-8 text-pretty">
-              Find the best flight deals with AI-powered price predictions and connect with travelers to deliver goods
-              safely and affordably.
+          <div className="mx-auto max-w-3xl text-center mb-10">
+            <h1 className="text-4xl md:text-5xl font-bold text-slate-900 mb-5 text-balance">
+              Fly Smarter, Pay Less, Connect More
+            </h1>
+            <p className="text-lg md:text-xl text-slate-600 text-pretty">
+              Search live and featured flights, check quantile AI price forecasts, and connect with verified travelers
+              for affordable package delivery.
             </p>
-            <div className="flex justify-center gap-4">
-              <Link href="/flights">
-                <Button size="lg" className="gap-2">
-                  <Search className="h-5 w-5" />
-                  Search Flights
-                </Button>
-              </Link>
-              <Link href="/marketplace">
-                <Button size="lg" variant="outline" className="gap-2 bg-transparent">
-                  <Package className="h-5 w-5" />
-                  Browse Marketplace
-                </Button>
-              </Link>
+          </div>
+
+          <div className="mx-auto max-w-5xl">
+            <FlightSearch />
+
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-sm">
+              <span className="text-slate-500 mr-1">Popular routes:</span>
+              {POPULAR_ROUTES.map((route) => (
+                <Link
+                  key={route.label}
+                  href={`/flights?origin=${encodeURIComponent(route.origin)}&destination=${encodeURIComponent(route.destination)}`}
+                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:border-sky-300 hover:text-sky-700 transition-colors"
+                >
+                  {route.label}
+                  <ArrowRight className="h-3 w-3" />
+                </Link>
+              ))}
             </div>
           </div>
         </div>
@@ -41,34 +55,43 @@ export default function HomePage() {
         <div className="container mx-auto px-4">
           <h2 className="text-3xl font-bold text-center text-slate-900 mb-12">Why Choose eafly?</h2>
           <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-            <div className="flex flex-col items-center text-center gap-4">
-              <div className="rounded-full bg-violet-100 p-4">
+            <Link href="/predictions" className="flex flex-col items-center text-center gap-4 group">
+              <div className="rounded-full bg-violet-100 p-4 group-hover:bg-violet-200 transition-colors">
                 <Brain className="h-8 w-8 text-violet-600" />
               </div>
-              <h3 className="text-xl font-semibold text-slate-900">AI Price Predictions</h3>
+              <h3 className="text-xl font-semibold text-slate-900 group-hover:text-violet-700">AI Price Predictions</h3>
               <p className="text-slate-600">
-                Our AI analyzes millions of data points to predict future ticket prices, so you know the best time to
-                book.
+                Booking-window and quantile forecasting show whether to lock in your fare now or wait for a dip.
               </p>
-            </div>
-            <div className="flex flex-col items-center text-center gap-4">
-              <div className="rounded-full bg-emerald-100 p-4">
+            </Link>
+            <Link href="/marketplace" className="flex flex-col items-center text-center gap-4 group">
+              <div className="rounded-full bg-emerald-100 p-4 group-hover:bg-emerald-200 transition-colors">
                 <Package className="h-8 w-8 text-emerald-600" />
               </div>
-              <h3 className="text-xl font-semibold text-slate-900">Goods Delivery</h3>
+              <h3 className="text-xl font-semibold text-slate-900 group-hover:text-emerald-700">Goods Delivery</h3>
               <p className="text-slate-600">
                 Send packages with verified travelers or earn extra income by delivering items on your route.
               </p>
-            </div>
-            <div className="flex flex-col items-center text-center gap-4">
-              <div className="rounded-full bg-sky-100 p-4">
+            </Link>
+            <Link href="/flights" className="flex flex-col items-center text-center gap-4 group">
+              <div className="rounded-full bg-sky-100 p-4 group-hover:bg-sky-200 transition-colors">
                 <Users className="h-8 w-8 text-sky-600" />
               </div>
-              <h3 className="text-xl font-semibold text-slate-900">Trusted Community</h3>
+              <h3 className="text-xl font-semibold text-slate-900 group-hover:text-sky-700">Trusted Community</h3>
               <p className="text-slate-600">
-                Join a community of verified travelers with ratings and reviews to ensure safe, reliable service.
+                Compare airlines, set custom price drop alerts, and travel with a community of rated travelers.
               </p>
-            </div>
+            </Link>
+          </div>
+          <div className="mt-12 flex justify-center gap-4">
+            <Link href="/flights">
+              <Button size="lg">Browse All Flights</Button>
+            </Link>
+            <Link href="/marketplace">
+              <Button size="lg" variant="outline" className="bg-transparent">
+                Explore Marketplace
+              </Button>
+            </Link>
           </div>
         </div>
       </section>
