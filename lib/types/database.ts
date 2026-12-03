@@ -88,7 +88,12 @@ export interface TravelerOffer {
 export interface Booking {
   id: string
   user_id: string
-  flight_id: string
+  flight_id: string | null
+  flight_snapshot?: Flight | null
+  external_order_id?: string | null
+  stripe_session_id?: string | null
+  passengers?: number
+  cabin_class?: string | null
   booking_reference: string
   passenger_name: string
   passenger_email: string

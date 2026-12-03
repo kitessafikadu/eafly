@@ -19,7 +19,8 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     .eq("user_id", user.id)
     .single()
 
-  if (!booking || !booking.flight) {
+  const flight = booking?.flight || booking?.flight_snapshot
+  if (!booking || !flight) {
     return NextResponse.json({ error: "Booking not found" }, { status: 404 })
   }
 
@@ -42,8 +43,8 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
       to: [booking.passenger_email],
       subject: `Your eafly E-Ticket (${booking.booking_reference})`,
       html: `<p>Hi ${booking.passenger_name},</p>
-<p>Your booking <strong>${booking.booking_reference}</strong> is confirmed for <strong>${booking.flight.origin} → ${booking.flight.destination}</strong> (${booking.flight.flight_number}).</p>
-<p>Departure: ${new Date(booking.flight.departure_time).toUTCString()}<br/>Total Paid: $${Number(booking.price_paid).toFixed(2)}</p>`,
+<p>Your booking <strong>${booking.booking_reference}</strong> is confirmed for <strong>${flight.origin} → ${flight.destination}</strong> (${flight.flight_number}).</p>
+<p>Departure: ${new Date(flight.departure_time).toUTCString()}<br/>Total Paid: $${Number(booking.price_paid).toFixed(2)}</p>`,
     }),
   })
 

@@ -5,6 +5,7 @@ import type React from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { POPULAR_AIRPORTS } from "@/lib/data/airports"
 import { ArrowLeftRight, Search, X } from "lucide-react"
 import { useRouter } from "next/navigation"
@@ -14,12 +15,26 @@ interface FlightSearchProps {
   initialOrigin?: string
   initialDestination?: string
   initialDate?: string
+  initialReturnDate?: string
+  initialPassengers?: string
+  initialCabin?: string
 }
 
-export function FlightSearch({ initialOrigin = "", initialDestination = "", initialDate = "" }: FlightSearchProps) {
+export function FlightSearch({
+  initialOrigin = "",
+  initialDestination = "",
+  initialDate = "",
+  initialReturnDate = "",
+  initialPassengers = "1",
+  initialCabin = "economy",
+}: FlightSearchProps) {
+  const [tripType, setTripType] = useState<"one_way" | "round_trip">(initialReturnDate ? "round_trip" : "one_way")
   const [origin, setOrigin] = useState(initialOrigin)
   const [destination, setDestination] = useState(initialDestination)
   const [date, setDate] = useState(initialDate)
+  const [returnDate, setReturnDate] = useState(initialReturnDate)
+  const [passengers, setPassengers] = useState(initialPassengers || "1")
+  const [cabin, setCabin] = useState(initialCabin || "economy")
   const router = useRouter()
 
   const handleSearch = (e: React.FormEvent) => {
@@ -29,6 +44,9 @@ export function FlightSearch({ initialOrigin = "", initialDestination = "", init
     if (origin.trim()) params.set("origin", origin.trim())
     if (destination.trim()) params.set("destination", destination.trim())
     if (date) params.set("date", date)
+    if (tripType === "round_trip" && returnDate) params.set("returnDate", returnDate)
+    if (passengers !== "1") params.set("passengers", passengers)
+    if (cabin !== "economy") params.set("cabin", cabin)
 
     const qs = params.toString()
     router.push(qs ? `/flights?${qs}` : "/flights")
@@ -43,13 +61,18 @@ export function FlightSearch({ initialOrigin = "", initialDestination = "", init
     setOrigin("")
     setDestination("")
     setDate("")
+    setReturnDate("")
+    setPassengers("1")
+    setCabin("economy")
+    setTripType("one_way")
     router.push("/flights")
   }
 
-  const hasFilters = Boolean(origin || destination || date)
+  const hasFilters = Boolean(origin || destination || date || returnDate || passengers !== "1" || cabin !== "economy")
+  const today = new Date().toISOString().slice(0, 10)
 
   return (
-    <form onSubmit={handleSearch} className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 md:p-6">
+    <form onSubmit={handleSearch} className="bg-white rounded-xl border border-slate-200 shadow-sm p-5 md:p-6 space-y-4">
       <datalist id="eafly-airports">
         {POPULAR_AIRPORTS.map((airport) => (
           <option key={airport.code} value={airport.label}>
@@ -58,7 +81,66 @@ export function FlightSearch({ initialOrigin = "", initialDestination = "", init
         ))}
       </datalist>
 
-      <div className="grid gap-4 md:grid-cols-[1fr_auto_1fr_1fr_auto] items-end">
+      {/* Top row: Trip type, Passengers, Cabin */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+          <button
+            type="button"
+            onClick={() => {
+              setTripType("one_way")
+              setReturnDate("")
+            }}
+            className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
+              tripType === "one_way" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            One-way
+          </button>
+          <button
+            type="button"
+            onClick={() => setTripType("round_trip")}
+            className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
+              tripType === "round_trip" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            Round-trip
+          </button>
+        </div>
+
+        <Select value={passengers} onValueChange={setPassengers}>
+          <SelectTrigger className="w-[135px] h-8 text-xs">
+            <SelectValue placeholder="Passengers" />
+          </SelectTrigger>
+          <SelectContent>
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <SelectItem key={n} value={String(n)}>
+                {n} {n === 1 ? "Passenger" : "Passengers"}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select value={cabin} onValueChange={setCabin}>
+          <SelectTrigger className="w-[160px] h-8 text-xs">
+            <SelectValue placeholder="Cabin class" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="economy">Economy</SelectItem>
+            <SelectItem value="premium_economy">Premium Economy</SelectItem>
+            <SelectItem value="business">Business</SelectItem>
+            <SelectItem value="first">First Class</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Main search inputs */}
+      <div
+        className={`grid gap-4 items-end ${
+          tripType === "round_trip"
+            ? "md:grid-cols-[1fr_auto_1fr_1fr_1fr_auto]"
+            : "md:grid-cols-[1fr_auto_1fr_1fr_auto]"
+        }`}
+      >
         <div className="grid gap-2">
           <Label htmlFor="origin">From</Label>
           <Input
@@ -99,11 +181,24 @@ export function FlightSearch({ initialOrigin = "", initialDestination = "", init
           <Input
             id="date"
             type="date"
-            min={new Date().toISOString().slice(0, 10)}
+            min={today}
             value={date}
             onChange={(e) => setDate(e.target.value)}
           />
         </div>
+
+        {tripType === "round_trip" && (
+          <div className="grid gap-2">
+            <Label htmlFor="returnDate">Return Date</Label>
+            <Input
+              id="returnDate"
+              type="date"
+              min={date || today}
+              value={returnDate}
+              onChange={(e) => setReturnDate(e.target.value)}
+            />
+          </div>
+        )}
 
         <div className="flex items-center gap-2">
           <Button type="submit" className="flex-1 md:flex-initial gap-2">

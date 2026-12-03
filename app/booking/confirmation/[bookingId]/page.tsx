@@ -33,11 +33,12 @@ export default async function BookingConfirmationPage({ params }: { params: Prom
     .eq("user_id", user.id)
     .single()
 
-  if (!booking) {
+  const flight = booking?.flight || booking?.flight_snapshot
+
+  if (!booking || !flight) {
     notFound()
   }
 
-  const flight = booking.flight
   const departureDate = new Date(flight.departure_time)
   const arrivalDate = new Date(flight.arrival_time)
   const duration = Math.floor((arrivalDate.getTime() - departureDate.getTime()) / (1000 * 60 * 60))

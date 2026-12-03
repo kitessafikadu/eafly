@@ -38,7 +38,8 @@ export default async function BookingsPage() {
           {bookings && bookings.length > 0 ? (
             <div className="grid gap-4">
               {bookings.map((booking) => {
-                const flight = booking.flight
+                const flight = booking.flight || booking.flight_snapshot
+                if (!flight) return null
                 const departureDate = new Date(flight.departure_time)
                 const arrivalDate = new Date(flight.arrival_time)
 

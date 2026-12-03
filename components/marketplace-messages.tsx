@@ -13,9 +13,15 @@ interface MarketplaceMessagesProps {
   requestId?: string
   offerId?: string
   currentUserId: string
+  participantNames?: Record<string, string>
 }
 
-export function MarketplaceMessages({ requestId, offerId, currentUserId }: MarketplaceMessagesProps) {
+export function MarketplaceMessages({
+  requestId,
+  offerId,
+  currentUserId,
+  participantNames = {},
+}: MarketplaceMessagesProps) {
   const [messages, setMessages] = useState<MarketplaceMessage[]>([])
   const [body, setBody] = useState("")
   const [loading, setLoading] = useState(true)
@@ -138,7 +144,10 @@ export function MarketplaceMessages({ requestId, offerId, currentUserId }: Marke
                     <p>{msg.body}</p>
                   </div>
                   <span className="text-[10px] text-slate-400 mt-0.5">
-                    {isMine ? "You" : msg.sender?.full_name || "Participant"} ·{" "}
+                    {isMine
+                      ? "You"
+                      : msg.sender?.full_name || participantNames[msg.sender_id] || "Participant"}{" "}
+                    ·{" "}
                     {new Date(msg.created_at).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
                   </span>
                 </div>

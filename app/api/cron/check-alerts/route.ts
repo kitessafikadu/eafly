@@ -61,3 +61,7 @@ export async function POST(request: Request) {
     emailed,
   })
 }
+
+export async function GET(request: Request) {
+  return POST(request)
+}

@@ -28,6 +28,7 @@ export interface FlightSearchQuery {
   origin?: string | null
   destination?: string | null
   date?: string | null
+  returnDate?: string | null
   maxPrice?: number | null
   passengers?: number
   cabinClass?: "economy" | "premium_economy" | "business" | "first"
@@ -56,6 +57,22 @@ export async function searchDuffelFlights(query: FlightSearchQuery): Promise<Fli
   const departureDate = query.date && /^\d{4}-\d{2}-\d{2}$/.test(query.date) ? query.date : defaultDepartureDate()
   const passengerCount = Math.max(1, Math.min(9, query.passengers ?? 1))
   const cabinClass = query.cabinClass ?? "economy"
+  const slices = [
+    {
+      origin: originCode,
+      destination: destinationCode,
+      departure_date: departureDate,
+    },
+    ...(query.returnDate && /^\d{4}-\d{2}-\d{2}$/.test(query.returnDate)
+      ? [
+          {
+            origin: destinationCode,
+            destination: originCode,
+            departure_date: query.returnDate,
+          },
+        ]
+      : []),
+  ]
 
   try {
     const response = await fetch("https://api.duffel.com/air/offer_requests?return_offers=true", {
@@ -68,13 +85,7 @@ export async function searchDuffelFlights(query: FlightSearchQuery): Promise<Fli
       },
       body: JSON.stringify({
         data: {
-          slices: [
-            {
-              origin: originCode,
-              destination: destinationCode,
-              departure_date: departureDate,
-            },
-          ],
+          slices,
           passengers: Array.from({ length: passengerCount }, () => ({ type: "adult" })),
           cabin_class: cabinClass,
           max_connections: 1,

@@ -19,11 +19,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     .eq("user_id", user.id)
     .single()
 
-  if (!booking || !booking.flight) {
+  const flight = booking?.flight || booking?.flight_snapshot
+  if (!booking || !flight) {
     return NextResponse.json({ error: "Booking not found" }, { status: 404 })
   }
-
-  const flight = booking.flight
   const html = `<!doctype html>
 <html lang="en">
 <head>

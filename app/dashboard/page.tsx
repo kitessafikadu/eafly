@@ -181,22 +181,25 @@ export default async function DashboardPage() {
             <CardContent>
               {bookingsList.length > 0 ? (
                 <div className="space-y-3">
-                  {bookingsList.slice(0, 4).map((booking) => (
-                    <div key={booking.id} className="p-3 border rounded-lg">
-                      <div className="flex items-start justify-between mb-2">
-                        <div>
-                          <p className="font-medium text-slate-900">{booking.booking_reference}</p>
-                          <p className="text-sm text-slate-600">
-                            {booking.flight?.origin} → {booking.flight?.destination}
-                          </p>
+                  {bookingsList.slice(0, 4).map((booking) => {
+                    const f = booking.flight || booking.flight_snapshot
+                    return (
+                      <div key={booking.id} className="p-3 border rounded-lg">
+                        <div className="flex items-start justify-between mb-2">
+                          <div>
+                            <p className="font-medium text-slate-900">{booking.booking_reference}</p>
+                            <p className="text-sm text-slate-600">
+                              {f?.origin} → {f?.destination}
+                            </p>
+                          </div>
+                          <Badge>{booking.status}</Badge>
                         </div>
-                        <Badge>{booking.status}</Badge>
+                        <p className="text-xs text-slate-500">
+                          Booked on {new Date(booking.created_at).toLocaleDateString()}
+                        </p>
                       </div>
-                      <p className="text-xs text-slate-500">
-                        Booked on {new Date(booking.created_at).toLocaleDateString()}
-                      </p>
-                    </div>
-                  ))}
+                    )
+                  })}
                   <Link href="/dashboard/bookings">
                     <Button variant="outline" size="sm" className="w-full mt-2 bg-transparent">
                       View All Bookings

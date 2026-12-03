@@ -206,7 +206,13 @@ export default async function DeliveryRequestDetailPage({ params }: { params: Pr
 
           {/* In-App Coordination Messages */}
           {user && isParticipant && (
-            <MarketplaceMessages requestId={request.id} currentUserId={user.id} />
+            <MarketplaceMessages
+              requestId={request.id}
+              currentUserId={user.id}
+              participantNames={{
+                ...(request.requester?.full_name ? { [request.requester_id]: request.requester.full_name } : {}),
+              }}
+            />
           )}
 
           {/* Matching Traveler Offers */}

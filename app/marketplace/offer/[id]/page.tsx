@@ -166,7 +166,13 @@ export default async function TravelerOfferDetailPage({ params }: { params: Prom
 
           {/* In-App Coordination Messages */}
           {user && isParticipant && (
-            <MarketplaceMessages offerId={offer.id} currentUserId={user.id} />
+            <MarketplaceMessages
+              offerId={offer.id}
+              currentUserId={user.id}
+              participantNames={{
+                ...(offer.traveler?.full_name ? { [offer.traveler_id]: offer.traveler.full_name } : {}),
+              }}
+            />
           )}
 
           {/* Matching Open Delivery Requests */}

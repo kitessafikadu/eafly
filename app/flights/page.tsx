@@ -7,13 +7,28 @@ import { searchFlights } from "@/lib/flights/search"
 export default async function FlightsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ origin?: string; destination?: string; date?: string }>
+  searchParams: Promise<{
+    origin?: string
+    destination?: string
+    date?: string
+    returnDate?: string
+    passengers?: string
+    cabin?: string
+  }>
 }) {
   const resolvedParams = await searchParams
+  const parsedPassengers = resolvedParams.passengers ? Number(resolvedParams.passengers) : 1
+  const cabinClass = (["economy", "premium_economy", "business", "first"].includes(resolvedParams.cabin || "")
+    ? resolvedParams.cabin
+    : "economy") as "economy" | "premium_economy" | "business" | "first"
+
   const { flights, source, exactMatch } = await searchFlights({
     origin: resolvedParams.origin,
     destination: resolvedParams.destination,
     date: resolvedParams.date,
+    returnDate: resolvedParams.returnDate,
+    passengers: Number.isNaN(parsedPassengers) ? 1 : parsedPassengers,
+    cabinClass,
   })
 
   return (
@@ -31,6 +46,9 @@ export default async function FlightsPage({
             initialOrigin={resolvedParams.origin}
             initialDestination={resolvedParams.destination}
             initialDate={resolvedParams.date}
+            initialReturnDate={resolvedParams.returnDate}
+            initialPassengers={resolvedParams.passengers}
+            initialCabin={resolvedParams.cabin}
           />
         </div>
       </section>

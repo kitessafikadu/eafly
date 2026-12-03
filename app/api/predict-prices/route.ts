@@ -5,10 +5,15 @@ import {
   predictForSpecificDate,
 } from "@/lib/ai/price-predictor"
 import { searchFlights } from "@/lib/flights/search"
+import { checkRateLimit } from "@/lib/rate-limit"
 import { NextResponse } from "next/server"
 
 export async function POST(request: Request) {
   try {
+    const ip = request.headers.get("x-forwarded-for") || "local"
+    if (!checkRateLimit(`predict:${ip}`, 30, 60_000).allowed) {
+      return NextResponse.json({ error: "Rate limit exceeded" }, { status: 429 })
+    }
     const body = await request.json()
     const { flightId, origin, destination, targetDate } = body
 

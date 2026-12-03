@@ -1,8 +1,13 @@
 import { searchFlights } from "@/lib/flights/search"
+import { checkRateLimit } from "@/lib/rate-limit"
 import { NextResponse } from "next/server"
 
 export async function GET(request: Request) {
   try {
+    const ip = request.headers.get("x-forwarded-for") || "local"
+    if (!checkRateLimit(`flights:${ip}`, 60, 60_000).allowed) {
+      return NextResponse.json({ error: "Rate limit exceeded" }, { status: 429 })
+    }
     const { searchParams } = new URL(request.url)
     const origin = searchParams.get("origin")
     const destination = searchParams.get("destination")

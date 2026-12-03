@@ -57,6 +57,11 @@ export function BookingForm({ flight, defaultEmail = "" }: BookingFormProps) {
         throw new Error(data.error || "Failed to complete booking")
       }
 
+      if (data.checkoutUrl) {
+        window.location.href = data.checkoutUrl
+        return
+      }
+
       if (data.demo) {
         setDemoRef(data.bookingReference)
         return
