@@ -83,7 +83,7 @@ export function PriceChart({ predictions, currentPrice }: PriceChartProps) {
       </div>
 
       {/* Interactive Recharts Price Curve */}
-      <div className="h-64 w-full">
+      <div className="h-56 sm:h-64 w-full min-w-0">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart data={chartData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
             <defs>

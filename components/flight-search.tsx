@@ -135,10 +135,10 @@ export function FlightSearch({
 
       {/* Main search inputs */}
       <div
-        className={`grid gap-4 items-end ${
+        className={`grid gap-4 items-end sm:grid-cols-2 ${
           tripType === "round_trip"
-            ? "md:grid-cols-[1fr_auto_1fr_1fr_1fr_auto]"
-            : "md:grid-cols-[1fr_auto_1fr_1fr_auto]"
+            ? "lg:grid-cols-[1fr_auto_1fr_1fr_1fr_auto]"
+            : "lg:grid-cols-[1fr_auto_1fr_1fr_auto]"
         }`}
       >
         <div className="grid gap-2">
@@ -152,7 +152,7 @@ export function FlightSearch({
           />
         </div>
 
-        <div className="flex justify-center md:pb-0.5">
+        <div className="flex justify-center sm:col-span-2 lg:col-span-1 lg:pb-0.5">
           <Button
             type="button"
             variant="outline"

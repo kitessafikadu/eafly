@@ -80,13 +80,13 @@ export default async function BookingConfirmationPage({ params }: { params: Prom
                   </div>
 
                   {/* Route */}
-                  <div className="grid grid-cols-[1fr_auto_1fr] gap-4 items-center pt-4 border-t">
-                    <div>
-                      <p className="text-2xl font-bold text-slate-900">
+                  <div className="grid grid-cols-[1fr_auto_1fr] gap-2 sm:gap-4 items-center pt-4 border-t">
+                    <div className="min-w-0">
+                      <p className="text-xl sm:text-2xl font-bold text-slate-900">
                         {departureDate.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
                       </p>
-                      <p className="text-sm text-slate-600 mt-1">{flight.origin}</p>
-                      <p className="text-xs text-slate-500 mt-1">
+                      <p className="text-xs sm:text-sm text-slate-600 mt-1 truncate">{flight.origin}</p>
+                      <p className="text-[11px] sm:text-xs text-slate-500 mt-1">
                         {departureDate.toLocaleDateString("en-US", {
                           weekday: "short",
                           month: "short",
@@ -95,23 +95,23 @@ export default async function BookingConfirmationPage({ params }: { params: Prom
                       </p>
                     </div>
 
-                    <div className="flex flex-col items-center gap-2 px-4">
-                      <div className="text-xs text-slate-500 flex items-center gap-1">
+                    <div className="flex flex-col items-center gap-1.5 sm:gap-2 px-2 sm:px-4">
+                      <div className="text-xs text-slate-500 flex items-center gap-1 whitespace-nowrap">
                         <Clock className="h-3 w-3" />
                         {duration}h {minutes}m
                       </div>
-                      <div className="relative w-20">
+                      <div className="relative w-14 sm:w-20">
                         <div className="border-t-2 border-slate-300"></div>
                         <Plane className="absolute -top-2 left-1/2 -translate-x-1/2 h-4 w-4 text-sky-600" />
                       </div>
                     </div>
 
-                    <div className="text-right">
-                      <p className="text-2xl font-bold text-slate-900">
+                    <div className="text-right min-w-0">
+                      <p className="text-xl sm:text-2xl font-bold text-slate-900">
                         {arrivalDate.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
                       </p>
-                      <p className="text-sm text-slate-600 mt-1">{flight.destination}</p>
-                      <p className="text-xs text-slate-500 mt-1">
+                      <p className="text-xs sm:text-sm text-slate-600 mt-1 truncate">{flight.destination}</p>
+                      <p className="text-[11px] sm:text-xs text-slate-500 mt-1">
                         {arrivalDate.toLocaleDateString("en-US", {
                           weekday: "short",
                           month: "short",

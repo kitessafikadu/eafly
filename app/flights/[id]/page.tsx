@@ -87,13 +87,13 @@ export default async function FlightDetailPage({ params }: { params: Promise<{ i
                 </CardHeader>
                 <CardContent className="space-y-6">
                   {/* Flight Timeline */}
-                  <div className="grid grid-cols-[1fr_auto_1fr] gap-4 items-center">
-                    <div>
-                      <div className="text-3xl font-bold text-slate-900">
+                  <div className="grid grid-cols-[1fr_auto_1fr] gap-2 sm:gap-4 items-center">
+                    <div className="min-w-0">
+                      <div className="text-xl sm:text-3xl font-bold text-slate-900">
                         {departureDate.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
                       </div>
-                      <div className="text-sm text-slate-600 mt-1">{flight.origin}</div>
-                      <div className="text-xs text-slate-500 mt-1">
+                      <div className="text-xs sm:text-sm text-slate-600 mt-1 truncate">{flight.origin}</div>
+                      <div className="text-[11px] sm:text-xs text-slate-500 mt-1">
                         {departureDate.toLocaleDateString("en-US", {
                           weekday: "short",
                           month: "short",
@@ -103,24 +103,24 @@ export default async function FlightDetailPage({ params }: { params: Promise<{ i
                       </div>
                     </div>
 
-                    <div className="flex flex-col items-center gap-2 px-6">
-                      <div className="text-sm text-slate-500 flex items-center gap-1">
-                        <Clock className="h-4 w-4" />
+                    <div className="flex flex-col items-center gap-1.5 sm:gap-2 px-2 sm:px-6">
+                      <div className="text-xs sm:text-sm text-slate-500 flex items-center gap-1 whitespace-nowrap">
+                        <Clock className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                         {duration}h {minutes}m
                       </div>
-                      <div className="relative w-32">
+                      <div className="relative w-16 sm:w-32">
                         <div className="border-t-2 border-slate-300"></div>
-                        <Plane className="absolute -top-2 left-1/2 -translate-x-1/2 h-5 w-5 text-sky-600" />
+                        <Plane className="absolute -top-2 left-1/2 -translate-x-1/2 h-4 w-4 sm:h-5 sm:w-5 text-sky-600" />
                       </div>
-                      <div className="text-sm font-medium text-slate-600">{flight.flight_number}</div>
+                      <div className="text-xs sm:text-sm font-medium text-slate-600">{flight.flight_number}</div>
                     </div>
 
-                    <div className="text-right">
-                      <div className="text-3xl font-bold text-slate-900">
+                    <div className="text-right min-w-0">
+                      <div className="text-xl sm:text-3xl font-bold text-slate-900">
                         {arrivalDate.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}
                       </div>
-                      <div className="text-sm text-slate-600 mt-1">{flight.destination}</div>
-                      <div className="text-xs text-slate-500 mt-1">
+                      <div className="text-xs sm:text-sm text-slate-600 mt-1 truncate">{flight.destination}</div>
+                      <div className="text-[11px] sm:text-xs text-slate-500 mt-1">
                         {arrivalDate.toLocaleDateString("en-US", {
                           weekday: "short",
                           month: "short",

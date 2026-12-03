@@ -103,7 +103,7 @@ export function DatePricePredictor() {
             ))}
           </datalist>
 
-          <form onSubmit={handlePredict} className="grid gap-4 md:grid-cols-[1fr_auto_1fr_1fr_auto] items-end">
+          <form onSubmit={handlePredict} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_auto_1fr_1fr_auto] items-end">
             <div className="grid gap-2">
               <Label htmlFor="pred-origin">From</Label>
               <Input
@@ -116,7 +116,7 @@ export function DatePricePredictor() {
               />
             </div>
 
-            <div className="flex justify-center md:pb-0.5">
+            <div className="flex justify-center sm:col-span-2 lg:col-span-1 lg:pb-0.5">
               <Button
                 type="button"
                 variant="outline"

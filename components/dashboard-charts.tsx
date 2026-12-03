@@ -50,7 +50,7 @@ export function DashboardCharts({
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <Card>
+      <Card className="min-w-0">
         <CardHeader>
           <CardTitle className="text-lg">
             {hasBookings ? "Booking Spend & Fare Savings" : "Sample Route Fare Savings"}
@@ -62,7 +62,7 @@ export function DashboardCharts({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="h-64 w-full">
+          <div className="h-56 sm:h-64 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartSeries} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
                 <defs>
@@ -93,13 +93,13 @@ export function DashboardCharts({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="min-w-0">
         <CardHeader>
           <CardTitle className="text-lg">Account Activity Overview</CardTitle>
           <CardDescription>Distribution across flights, alerts, and delivery marketplace</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="h-64 w-full">
+          <div className="h-56 sm:h-64 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={activityData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />

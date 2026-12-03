@@ -57,7 +57,7 @@ export function MarketplaceFilters({
         ))}
       </datalist>
 
-      <div className="grid gap-4 md:grid-cols-[1fr_1fr_180px_auto] items-end">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_180px_auto] items-end">
         <div className="grid gap-1.5">
           <Label htmlFor="mp-origin">Origin</Label>
           <Input
