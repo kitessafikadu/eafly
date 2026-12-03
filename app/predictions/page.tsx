@@ -8,6 +8,7 @@ import { TrendingDown, TrendingUp, Calendar } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { SiteHeader } from "@/components/site-header"
 import { SiteFooter } from "@/components/site-footer"
+import { DatePricePredictor } from "@/components/date-price-predictor"
 
 export default async function PredictionsPage() {
   let flightsWithPredictions: any[] | null = null
@@ -35,22 +36,24 @@ export default async function PredictionsPage() {
       .limit(12)
 
     if (data && data.length > 0) {
-      flightsWithPredictions = await Promise.all(
-        data.map(async (flight) => {
-          const { data: latestPrediction } = await supabase
-            .from("price_predictions")
-            .select("*")
-            .eq("flight_id", flight.id)
-            .order("prediction_date", { ascending: false })
-            .limit(1)
-            .single()
+      const flightIds = data.map((f) => f.id)
+      const { data: allPredictions } = await supabase
+        .from("price_predictions")
+        .select("*")
+        .in("flight_id", flightIds)
+        .order("prediction_date", { ascending: false })
 
-          return {
-            ...flight,
-            latestPrediction,
-          }
-        }),
-      )
+      const latestByFlight = new Map<string, any>()
+      for (const pred of allPredictions ?? []) {
+        if (!latestByFlight.has(pred.flight_id)) {
+          latestByFlight.set(pred.flight_id, pred)
+        }
+      }
+
+      flightsWithPredictions = data.map((flight) => ({
+        ...flight,
+        latestPrediction: latestByFlight.get(flight.id) ?? null,
+      }))
     }
   } catch {
     // Fall back to sample flights below
@@ -93,11 +96,14 @@ export default async function PredictionsPage() {
 
       {/* Content */}
       <section className="flex-1 bg-white py-8">
-        <div className="container mx-auto px-4">
-          <div className="mb-6">
-            <h2 className="text-2xl font-bold text-slate-900 mb-2">Upcoming Flights with Predictions</h2>
-            <p className="text-slate-600">See how prices are expected to change for popular routes</p>
-          </div>
+        <div className="container mx-auto px-4 space-y-10">
+          <DatePricePredictor />
+
+          <div>
+            <div className="mb-6">
+              <h2 className="text-2xl font-bold text-slate-900 mb-2">Upcoming Flights with Predictions</h2>
+              <p className="text-slate-600">See how prices are expected to change for popular routes</p>
+            </div>
 
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {flightsWithLatestPrediction.map((flight) => {
@@ -141,7 +147,13 @@ export default async function PredictionsPage() {
                     {prediction ? (
                       <>
                         <div className="pt-3 border-t">
-                          <p className="text-xs text-slate-500 mb-2">AI Prediction (Next 24-48h)</p>
+                          <p className="text-xs text-slate-500 mb-2">
+                            Predicted for{" "}
+                            {new Date(prediction.prediction_date).toLocaleDateString("en-US", {
+                              month: "short",
+                              day: "numeric",
+                            })}
+                          </p>
                           <div className="flex items-center justify-between">
                             <p className="text-xl font-bold text-slate-900">${prediction.predicted_price.toFixed(0)}</p>
                             <div
@@ -193,6 +205,7 @@ export default async function PredictionsPage() {
                 </Card>
               )
             })}
+          </div>
           </div>
         </div>
       </section>

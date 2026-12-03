@@ -166,3 +166,65 @@ export async function generatePredictionsForFlight(
 
   return predictions
 }
+
+/** Estimate a baseline fare for a route when no live/database offer is available. */
+export function estimateRouteBaseline(origin: string, destination: string): number {
+  const routeKey = `${origin.toLowerCase()}->${destination.toLowerCase()}`
+  const internationalHints = ["lhr", "cdg", "fra", "dxb", "add", "hnd", "sin", "london", "paris", "dubai", "addis", "tokyo", "singapore"]
+  const isInternational = internationalHints.some((h) => routeKey.includes(h))
+  const base = isInternational ? 760 : 320
+  const variance = (stableHash(routeKey) - 0.5) * (isInternational ? 240 : 120)
+  return Math.round(base + variance)
+}
+
+/**
+ * Predict airfare for a specific target departure date and route,
+ * plus a multi-day forecast trajectory leading up to that date.
+ */
+export async function predictForSpecificDate(params: {
+  origin: string
+  destination: string
+  targetDate: string
+  baselinePrice: number
+  availableSeats?: number
+}) {
+  const target = new Date(`${params.targetDate}T12:00:00Z`)
+  const now = new Date()
+  const daysUntilTarget = Math.max(1, Math.ceil((target.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)))
+  const routeId = `${params.origin.trim()}-${params.destination.trim()}-${params.targetDate}`
+
+  const targetPrediction = await generatePricePrediction(
+    routeId,
+    params.baselinePrice,
+    target.toISOString(),
+    Math.min(7, daysUntilTarget),
+    params.availableSeats,
+  )
+
+  const horizon = Math.max(4, Math.min(10, daysUntilTarget))
+  const series = []
+  for (let i = 1; i <= horizon; i++) {
+    const point = await generatePricePrediction(
+      routeId,
+      params.baselinePrice,
+      target.toISOString(),
+      i,
+      params.availableSeats,
+    )
+    series.push({
+      id: `${routeId}-day-${i}`,
+      flight_id: routeId,
+      predicted_price: point.predictedPrice,
+      prediction_date: new Date(now.getTime() + i * 24 * 60 * 60 * 1000).toISOString(),
+      confidence_score: point.confidence,
+      factors: point.factors,
+      created_at: now.toISOString(),
+    })
+  }
+
+  return {
+    daysUntilTarget,
+    targetPrediction,
+    series,
+  }
+}

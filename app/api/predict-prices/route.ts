@@ -1,18 +1,75 @@
 import { createClient } from "@/lib/supabase/server"
-import { generatePredictionsForFlight } from "@/lib/ai/price-predictor"
+import {
+  estimateRouteBaseline,
+  generatePredictionsForFlight,
+  predictForSpecificDate,
+} from "@/lib/ai/price-predictor"
+import { searchFlights } from "@/lib/flights/search"
 import { NextResponse } from "next/server"
 
 export async function POST(request: Request) {
   try {
-    const { flightId } = await request.json()
+    const body = await request.json()
+    const { flightId, origin, destination, targetDate } = body
 
+    // Specific-date route prediction mode
+    if (origin && destination && targetDate) {
+      const parsedDate = new Date(`${targetDate}T12:00:00Z`)
+      if (Number.isNaN(parsedDate.getTime())) {
+        return NextResponse.json({ error: "Invalid target date" }, { status: 400 })
+      }
+
+      const searchResult = await searchFlights({
+        origin,
+        destination,
+        date: targetDate,
+      })
+
+      const matchingRouteFlights = searchResult.exactMatch ? searchResult.flights : []
+      const baselinePrice =
+        matchingRouteFlights.length > 0
+          ? Math.round(
+              matchingRouteFlights.reduce((sum, f) => sum + f.current_price, 0) / matchingRouteFlights.length,
+            )
+          : estimateRouteBaseline(origin, destination)
+
+      const avgSeats =
+        matchingRouteFlights.length > 0
+          ? Math.round(
+              matchingRouteFlights.reduce((sum, f) => sum + f.available_seats, 0) / matchingRouteFlights.length,
+            )
+          : undefined
+
+      const forecast = await predictForSpecificDate({
+        origin,
+        destination,
+        targetDate,
+        baselinePrice,
+        availableSeats: avgSeats,
+      })
+
+      return NextResponse.json({
+        success: true,
+        origin,
+        destination,
+        targetDate,
+        baselinePrice,
+        source: matchingRouteFlights.length > 0 ? searchResult.source : "estimated",
+        matchedFlightCount: matchingRouteFlights.length,
+        ...forecast,
+      })
+    }
+
+    // Existing flightId prediction mode
     if (!flightId) {
-      return NextResponse.json({ error: "Flight ID is required" }, { status: 400 })
+      return NextResponse.json(
+        { error: "Provide either flightId, or origin, destination, and targetDate" },
+        { status: 400 },
+      )
     }
 
     const supabase = await createClient()
 
-    // Get flight details
     const { data: flight, error: flightError } = await supabase
       .from("flights")
       .select("id, current_price, departure_time, available_seats")
@@ -23,7 +80,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Flight not found" }, { status: 404 })
     }
 
-    // Generate predictions using AI
     const predictions = await generatePredictionsForFlight(
       flight.id,
       flight.current_price,
@@ -31,7 +87,6 @@ export async function POST(request: Request) {
       flight.available_seats,
     )
 
-    // Store predictions in database
     const { error: insertError } = await supabase.from("price_predictions").insert(predictions)
 
     if (insertError) {
