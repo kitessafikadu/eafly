@@ -189,6 +189,28 @@ export function getSampleFlights(): Flight[] {
         created_at: nowIso,
       },
     },
+    {
+      id: "sample-et-0500",
+      airline_id: "airline-et",
+      flight_number: "ET500",
+      origin: "Addis Ababa (ADD)",
+      destination: "Washington (IAD)",
+      departure_time: futureIso(5, 22),
+      arrival_time: futureIso(6, 12.5),
+      base_price: 960,
+      current_price: 815,
+      available_seats: 36,
+      aircraft_type: "Boeing 787-9",
+      created_at: nowIso,
+      updated_at: nowIso,
+      airline: {
+        id: "airline-et",
+        name: "Ethiopian Airlines",
+        code: "ET",
+        logo_url: null,
+        created_at: nowIso,
+      },
+    },
   ]
 }
 

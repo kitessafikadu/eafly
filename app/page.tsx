@@ -1,38 +1,13 @@
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { Plane, Search, Package, Users, Brain } from "lucide-react"
+import { SiteHeader } from "@/components/site-header"
+import { SiteFooter } from "@/components/site-footer"
+import { Search, Package, Users, Brain } from "lucide-react"
 
 export default function HomePage() {
   return (
     <div className="flex min-h-screen flex-col">
-      {/* Header */}
-      <header className="border-b bg-white">
-        <div className="container mx-auto flex h-16 items-center justify-between px-4">
-          <Link href="/" className="flex items-center gap-2">
-            <Plane className="h-6 w-6 text-sky-600" />
-            <span className="text-xl font-bold text-slate-900">eafly</span>
-          </Link>
-          <nav className="flex items-center gap-4">
-            <Link href="/flights" className="text-sm font-medium text-slate-600 hover:text-slate-900">
-              Flights
-            </Link>
-            <Link href="/predictions" className="text-sm font-medium text-slate-600 hover:text-slate-900">
-              Predictions
-            </Link>
-            <Link href="/marketplace" className="text-sm font-medium text-slate-600 hover:text-slate-900">
-              Marketplace
-            </Link>
-            <Link href="/auth/login">
-              <Button variant="outline" size="sm">
-                Sign in
-              </Button>
-            </Link>
-            <Link href="/auth/sign-up">
-              <Button size="sm">Sign up</Button>
-            </Link>
-          </nav>
-        </div>
-      </header>
+      <SiteHeader showAuthButtons isAuthenticated={false} />
 
       {/* Hero Section */}
       <section className="bg-gradient-to-br from-sky-50 to-slate-100 py-20">
@@ -98,12 +73,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t bg-slate-50 py-8 mt-auto">
-        <div className="container mx-auto px-4 text-center text-sm text-slate-600">
-          <p>&copy; 2025 eafly. Making flights affordable for everyone.</p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }

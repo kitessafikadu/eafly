@@ -4,8 +4,8 @@ Eafly is a modern flight optimization and travel marketplace platform designed t
 
 ## 🚀 Features
 
-- **Flight Search & Booking**: Search for flights across multiple airlines with real-time pricing and availability.
-- **Price Predictions**: Stay ahead of the market with intelligent ticket price predictions and interactive price charts.
+- **Flight Search & Listing**: Browse featured sample flights out of the box or search live Supabase-backed flights across multiple airlines (including Ethiopian Airlines, American, Delta, United, Emirates, British Airways, and more).
+- **Price Predictions**: Stay ahead of the market with ticket price predictions and interactive price charts.
 - **Traveler Marketplace**:
   - **Traveler Offers**: Find travelers willing to carry items or provide services during their trips.
   - **Delivery Requests**: Request item deliveries from travelers on specific routes.
@@ -43,13 +43,24 @@ Eafly is a modern flight optimization and travel marketplace platform designed t
    ```
 
 3. Set up environment variables:
-   Create a `.env` file in the root directory and add your Supabase credentials:
+   Copy `.env.example` to `.env` in the root directory and add your Supabase credentials:
    ```env
-   NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
+   NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
    NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
    ```
 
-4. Run the development server:
+4. Set up the Supabase database (optional for browsing sample flights, required for auth, bookings, alerts, and marketplace):
+   Run the SQL scripts in `scripts/` in order in the Supabase SQL Editor (`001` and `006` are idempotent and safe to re-run):
+   - `scripts/001_create_schema.sql`
+   - `scripts/002_create_profile_trigger.sql`
+   - `scripts/003_seed_airlines.sql`
+   - `scripts/004_seed_sample_flights.sql`
+   - `scripts/005_seed_price_predictions.sql`
+   - `scripts/006_create_price_alerts.sql`
+
+   > **Note**: When the `flights` table is empty or Supabase is not configured yet, `/flights`, `/flights/[id]`, `/predictions`, and `/api/flights` automatically fall back to built-in sample flights from `lib/data/sample-flights.ts`.
+
+5. Run the development server:
    ```bash
    pnpm dev
    ```
@@ -58,14 +69,13 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 ## 📂 Project Structure
 
-- `app/`: Next.js App Router pages and layouts.
-- `components/`: Reusable UI components.
+- `app/`: Next.js App Router pages, layouts, and API routes.
+- `components/`: Reusable UI components (`site-header.tsx`, `site-footer.tsx`, `flight-list.tsx`, etc.).
   - `ui/`: Base UI components (Radix + Tailwind).
-- `lib/`: Utility functions and shared logic.
+- `lib/`: Utility functions, Supabase clients, types, and sample flight fallback data (`lib/data/sample-flights.ts`).
+- `scripts/`: Idempotent SQL schema and seed scripts for Supabase (`001`–`006`).
 - `hooks/`: Custom React hooks.
 - `public/`: Static assets (logos, icons).
 - `styles/`: Global CSS and styling configurations.
 
 ## 📄 License
-
-This project is private and all rights are reserved.

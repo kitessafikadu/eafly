@@ -1,10 +1,12 @@
 import { createClient } from "@/lib/supabase/server"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { Plane, Package, Plus } from "lucide-react"
+import { Package, Plus } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { DeliveryRequestsList } from "@/components/delivery-requests-list"
 import { TravelerOffersList } from "@/components/traveler-offers-list"
+import { SiteHeader } from "@/components/site-header"
+import { SiteFooter } from "@/components/site-footer"
 
 export default async function MarketplacePage() {
   const supabase = await createClient()
@@ -43,41 +45,7 @@ export default async function MarketplacePage() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      {/* Header */}
-      <header className="border-b bg-white sticky top-0 z-50">
-        <div className="container mx-auto flex h-16 items-center justify-between px-4">
-          <Link href="/" className="flex items-center gap-2">
-            <Plane className="h-6 w-6 text-sky-600" />
-            <span className="text-xl font-bold text-slate-900">eafly</span>
-          </Link>
-          <nav className="flex items-center gap-4">
-            <Link href="/flights" className="text-sm font-medium text-slate-600 hover:text-slate-900">
-              Flights
-            </Link>
-            <Link href="/marketplace" className="text-sm font-medium text-emerald-600">
-              Marketplace
-            </Link>
-            {user ? (
-              <Link href="/dashboard">
-                <Button variant="outline" size="sm">
-                  Dashboard
-                </Button>
-              </Link>
-            ) : (
-              <>
-                <Link href="/auth/login">
-                  <Button variant="outline" size="sm">
-                    Sign in
-                  </Button>
-                </Link>
-                <Link href="/auth/sign-up">
-                  <Button size="sm">Sign up</Button>
-                </Link>
-              </>
-            )}
-          </nav>
-        </div>
-      </header>
+      <SiteHeader active="marketplace" showAuthButtons isAuthenticated={Boolean(user)} />
 
       {/* Hero Section */}
       <section className="bg-gradient-to-br from-emerald-50 to-teal-50 py-12">
@@ -126,12 +94,7 @@ export default async function MarketplacePage() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t bg-slate-50 py-8">
-        <div className="container mx-auto px-4 text-center text-sm text-slate-600">
-          <p>&copy; 2025 eafly. Making flights affordable for everyone.</p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }
